@@ -2752,7 +2752,8 @@ export const skills: Record<string, SkillDefinition> = {
         target: { type: "self" },
         actions: [
           {
-            type: "instant_death",
+            type: "reduce_hp_rate",
+            rate: 1,
           },
         ],
       },
