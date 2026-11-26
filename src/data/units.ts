@@ -1255,7 +1255,7 @@ export const units: UnitDefinition[] = [
         "reel_up",
         "reel_up",
       ],
-      ["attack", "reel_up", "reel_up", "reel_up", "reel_up", "reel_up"],
+      ["miss", "reel_up", "reel_up", "reel_up", "reel_up", "reel_up"],
       ["miss", "issai_kaiku", "reel_up", "reel_up", "reel_up", "reel_up"],
       [
         "attack_power1",

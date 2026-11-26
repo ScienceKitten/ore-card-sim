@@ -2265,7 +2265,7 @@ export const skills: Record<string, SkillDefinition> = {
         actions: [
           {
             type: "damage",
-            multiplier: 1.8,
+            multiplier: 1.9,
           },
           {
             type: "change_reel",
