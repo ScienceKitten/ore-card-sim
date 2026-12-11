@@ -2,7 +2,7 @@
 PROJECT SOURCE EXPORT
 ==================================================
 Project root: C:\Development\webweb\webgame-ts
-Exported at: 2026-10-25 23:31:03
+Exported at: 2026-11-28 03:42:42
 Source file count: 48
 
 ==================================================
@@ -3060,6 +3060,56 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+  dragon_slayer_attack: {
+    id: "dragon_slayer_attack",
+    name: "竜伐の一撃",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "conditional_action",
+
+            conditions: {
+              species: ["dragon"],
+            },
+            matchedActions: [
+              {
+                type: "damage",
+                multiplier: 4,
+              },
+            ],
+            unmatchedActions: [
+              {
+                type: "damage",
+                multiplier: 2.2,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  kusanagi_sword: {
+    id: "kusanagi_sword",
+    name: "草薙剣",
+    attributes: ["wind"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1.8,
+          },
+        ],
+      },
+    ],
+  },
+
   double_edged_sword: {
     id: "double_edged_sword",
     name: "諸刃の剣",
@@ -3373,6 +3423,52 @@ export const skills: Record<string, SkillDefinition> = {
             type: "apply_status_effect",
             statusEffectId: "seal_physical",
             chance: 0.3,
+          },
+        ],
+      },
+    ],
+  },
+  octopus_ink: {
+    id: "octopus_ink",
+    name: "タコスミ",
+    attributes: ["none"],
+    category: "breath",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "apply_status_effect",
+            statusEffectId: "seal_physical",
+            chance: 0.6,
+          },
+        ],
+      },
+    ],
+  },
+  octopus_trap: {
+    id: "octopus_trap",
+    name: "オクトパストラップ!",
+    attributes: ["none"],
+    category: "none",
+    effects: [
+      {
+        target: { type: "self" },
+        actions: [
+          {
+            type: "apply_status_effect",
+            statusEffectId: "counter",
+            duration: 5,
+            params: {
+              type: "counter",
+              requireDamage: true,
+              canCounterOnDeath: false,
+              nullifyCategories: ["breath", "physical", "magic"],
+              counterCategories: ["breath", "physical", "magic"],
+              maxCounterCount: 3,
+              counterActionsToAttacker: [],
+              counterActionsToSelf: [],
+            },
           },
         ],
       },
@@ -3988,6 +4084,11 @@ export const skills: Record<string, SkillDefinition> = {
             type: "damage",
             multiplier: 2.1,
           },
+          {
+            type: "remove_status_effect",
+            statusEffectIds: ["command_change"],
+            sourceSkillIds: ["vecci_world_tour", "vecci_world_tour_2"],
+          },
         ],
       },
     ],
@@ -4058,6 +4159,261 @@ export const skills: Record<string, SkillDefinition> = {
         actions: [
           {
             type: "extra_action",
+          },
+        ],
+      },
+    ],
+  },
+  issai_kaiku: {
+    id: "issai_kaiku",
+    name: "一切皆苦",
+    attributes: ["earth"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1.9,
+          },
+          {
+            type: "change_reel",
+            amount: -1,
+          },
+        ],
+      },
+    ],
+  },
+  mugen_zigoku: {
+    id: "mugen_zigoku",
+    name: "無間地獄",
+    attributes: ["none"],
+    category: "magic",
+    effects: [
+      {
+        target: {
+          type: "all_enemies",
+        },
+        actions: [
+          {
+            type: "apply_status_effect",
+            statusEffectId: "damage_chain",
+            params: {
+              type: "damage_chain",
+              multiplier: 1,
+            },
+          },
+        ],
+      },
+      {
+        target: { type: "all_allies", includeSelf: false },
+        actions: [
+          {
+            type: "apply_status_effect",
+            statusEffectId: "damage_chain",
+            params: {
+              type: "damage_chain",
+              multiplier: 1,
+            },
+          },
+        ],
+      },
+      {
+        target: {
+          type: "self",
+        },
+        actions: [
+          {
+            type: "heal",
+            amount: 300,
+            increaseMaxHp: true,
+          },
+        ],
+      },
+      {
+        target: { type: "none" },
+        actions: [
+          {
+            type: "extra_action",
+          },
+        ],
+      },
+    ],
+  },
+  holy_sword: {
+    id: "holy_sword",
+    name: "ホーリーソード",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "conditional_action",
+
+            conditions: {
+              species: ["undead", "demon"],
+            },
+            matchedActions: [
+              {
+                type: "damage",
+                multiplier: 3.638,
+              },
+            ],
+            unmatchedActions: [
+              {
+                type: "damage",
+                multiplier: 2.033,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  exorcism_sword: {
+    id: "exorcism_sword",
+    name: "エクソシズムソード",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "conditional_action",
+
+            conditions: {
+              species: ["undead", "demon"],
+            },
+            matchedActions: [
+              {
+                type: "damage",
+                multiplier: 4.173,
+              },
+            ],
+            unmatchedActions: [
+              {
+                type: "damage",
+                multiplier: 2.568,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  heavens_sword: {
+    id: "heavens_sword",
+    name: "ヘブンズソード",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "conditional_action",
+
+            conditions: {
+              species: ["undead", "demon"],
+            },
+            matchedActions: [
+              {
+                type: "damage",
+                multiplier: 5.243,
+              },
+            ],
+            unmatchedActions: [
+              {
+                type: "damage",
+                multiplier: 3.103,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  sanctuary_sword: {
+    id: "sanctuary_sword",
+    name: "サンクチュアリソード",
+    attributes: ["none"],
+    category: "magic",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "conditional_action",
+
+            conditions: {
+              species: ["undead", "demon"],
+            },
+            matchedActions: [
+              {
+                type: "damage",
+                multiplier: 6.313,
+              },
+            ],
+            unmatchedActions: [
+              {
+                type: "damage",
+                multiplier: 3.745,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  holy_rite: {
+    id: "holy_rite",
+    name: "神聖なる祭儀",
+    attributes: ["none"],
+    category: "magic",
+    effects: [
+      {
+        target: { type: "all_allies", includeSelf: true },
+        actions: [
+          {
+            type: "conditional_action",
+
+            conditions: {
+              species: ["knight", "angel", "mage"],
+            },
+            matchedActions: [
+              {
+                type: "apply_status_effect",
+                statusEffectId: "attack_change",
+                params: {
+                  type: "attack_change",
+                  stackingMode: "always_stack",
+                  change: {
+                    kind: "flat",
+                    value: 30,
+                  },
+                },
+              },
+            ],
+            unmatchedActions: [],
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "attack_power1",
+            toSkillId: "holy_sword",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "attack_critical",
+            toSkillId: "exorcism_sword",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "attack_lethal",
+            toSkillId: "heavens_sword",
           },
         ],
       },
@@ -4306,7 +4662,8 @@ export const skills: Record<string, SkillDefinition> = {
         target: { type: "self" },
         actions: [
           {
-            type: "instant_death",
+            type: "reduce_hp_rate",
+            rate: 1,
           },
         ],
       },
@@ -5146,6 +5503,46 @@ export const units: UnitDefinition[] = [
     ],
     specialSkillId: "miss",
   },
+
+  {
+    id: "yamato",
+    name: "ヤマト",
+    maxHp: 283,
+    attack: 78,
+    speed: 78,
+    species: "flame",
+    attribute: "fire",
+    gender: "male",
+    reels: [
+      ["attack_power1", "reel_up", "reel_up", "reel_up", "reel_up", "reel_up"],
+      [
+        "miss",
+        "miss",
+        "dragon_slayer_attack",
+        "dragon_slayer_attack",
+        "dragon_slayer_attack",
+        "reel_up",
+      ],
+      [
+        "miss",
+        "miss",
+        "dragon_slayer_attack",
+        "dragon_slayer_attack",
+        "dragon_slayer_attack",
+        "reel_up",
+      ],
+      [
+        "miss",
+        "attack_power1",
+        "dragon_slayer_attack",
+        "dragon_slayer_attack",
+        "dragon_slayer_attack",
+        "dragon_slayer_attack",
+      ],
+    ],
+    specialSkillId: "kusanagi_sword",
+    defaultItemId: "speed_shoes",
+  },
   {
     id: "scarlet_dragon",
     name: "スカーレッド・ドラゴン",
@@ -5527,6 +5924,28 @@ export const units: UnitDefinition[] = [
     specialSkillId: "very_super_rounding_punch",
   },
   {
+    id: "kotakon",
+    name: "コタコン",
+    maxHp: 92,
+    attack: 50,
+    speed: 39,
+    species: "aquatic",
+    attribute: "fire",
+    gender: "none",
+    reels: [
+      [
+        "miss",
+        "attack_power1",
+        "octopus_ink",
+        "octopus_ink",
+        "octopus_ink",
+        "octopus_ink",
+      ],
+    ],
+    specialSkillId: "octopus_trap",
+    specialGaugeConsumption: 5,
+  },
+  {
     id: "thor",
     name: "トール",
     maxHp: 404,
@@ -5791,8 +6210,8 @@ export const units: UnitDefinition[] = [
     specialGaugeConsumption: 6,
   },
   {
-    id: "white_dragon",
-    name: "ホワイトドラゴン",
+    id: "white_dragon_white",
+    name: "ホワイトドラゴン(ホワイトブレス)",
     maxHp: 378,
     attack: 78,
     speed: 68,
@@ -5821,7 +6240,30 @@ export const units: UnitDefinition[] = [
     ],
     specialSkillId: "mystical_white_cocoon",
   },
-
+  {
+    id: "white_dragon_holy",
+    name: "ホワイトドラゴン(ホーリーブレス)",
+    maxHp: 378,
+    attack: 78,
+    speed: 68,
+    species: "dragon",
+    attribute: "water",
+    gender: "none",
+    reels: [
+      ["miss", "holy_breath", "reel_up", "reel_up", "reel_up", "reel_up"],
+      ["miss", "holy_breath", "reel_up", "reel_up", "reel_up", "reel_up"],
+      ["miss", "holy_breath", "reel_up", "reel_up", "reel_up", "reel_up"],
+      [
+        "holy_breath",
+        "holy_breath",
+        "holy_breath",
+        "holy_breath",
+        "holy_breath",
+        "holy_breath",
+      ],
+    ],
+    specialSkillId: "mystical_white_cocoon",
+  },
   {
     id: "auslese_demon_king",
     name: "魔皇アウスレーゼ",
@@ -5913,6 +6355,69 @@ export const units: UnitDefinition[] = [
     ],
     specialSkillId: "breath_of_decadal_petrifaction",
     specialGaugeConsumption: 6,
+  },
+  {
+    id: "huge_holy_paladin",
+    name: "成聖正騎士ユーグ",
+    maxHp: 357,
+    attack: 58,
+    speed: 73,
+    species: "knight",
+    attribute: "water",
+    gender: "male",
+    reels: [
+      ["attack_power1", "reel_up", "reel_up", "reel_up", "reel_up", "reel_up"],
+      ["attack_power1", "reel_up", "reel_up", "reel_up", "reel_up", "reel_up"],
+      [
+        "miss",
+        "attack",
+        "sanctuary_sword",
+        "sanctuary_sword",
+        "sanctuary_sword",
+        "sanctuary_sword",
+      ],
+      [
+        "miss",
+        "attack",
+        "sanctuary_sword",
+        "sanctuary_sword",
+        "sanctuary_sword",
+        "sanctuary_sword",
+      ],
+    ],
+    specialSkillId: "holy_rite",
+  },
+  {
+    id: "auslese_evil_emperor",
+    name: "邪帝アウスレーゼ",
+    maxHp: 466,
+    attack: 88,
+    speed: 25,
+    species: "undead",
+    attribute: "earth",
+    gender: "female",
+    reels: [
+      [
+        "miss",
+        "attack_evil_emperor",
+        "reel_up",
+        "reel_up",
+        "reel_up",
+        "reel_up",
+      ],
+      ["miss", "reel_up", "reel_up", "reel_up", "reel_up", "reel_up"],
+      ["miss", "issai_kaiku", "reel_up", "reel_up", "reel_up", "reel_up"],
+      [
+        "attack_power1",
+        "attack_evil_emperor",
+        "attack_evil_emperor",
+        "attack_evil_emperor",
+        "attack_evil_emperor",
+        "attack_evil_emperor",
+      ],
+    ],
+    specialSkillId: "mugen_zigoku",
+    defaultItemId: "poison_orb",
   },
   {
     id: "Leonard_demon_king_demon",
@@ -6062,6 +6567,7 @@ export const units: UnitDefinition[] = [
     ],
     specialSkillId: "vastila_tempest",
   },
+
   {
     id: "test_unit",
     name: "テストユニット",
@@ -9114,17 +9620,15 @@ function executeEffectsFromIndex(
       );
 
       if (selectableTargets.length === 0) {
-        state.logs.unshift("しかし、対象がいなかった。");
+        state.logs.unshift(`「${skill.name}」の効果には対象がいなかった。`);
 
-        finishSkillAndActorTurn(
-          state,
-          actor,
-          skills,
-          counterEvents,
-          executionInfo,
-        );
-
-        return;
+        /**
+         * 現在のSkillEffectだけを不発にし、
+         * 次のSkillEffectへ進む。
+         *
+         * ここで技終了処理は行わない。
+         */
+        continue;
       }
 
       /**
@@ -9181,17 +9685,15 @@ function executeEffectsFromIndex(
      * 通常どおり失敗する。
      */
     if (effectiveTargetSelector.type !== "none" && targets.length === 0) {
-      state.logs.unshift("しかし、対象がいなかった。");
+      state.logs.unshift(`「${skill.name}」の効果には対象がいなかった。`);
 
-      finishSkillAndActorTurn(
-        state,
-        actor,
-        skills,
-        counterEvents,
-        executionInfo,
-      );
-
-      return;
+      /**
+       * 対象がいない現在のSkillEffectだけを
+       * スキップする。
+       *
+       * 後続のSkillEffectは通常どおり実行する。
+       */
+      continue;
     }
 
     applySkillEffect(
@@ -13536,7 +14038,8 @@ export type Species =
   | "angel"
   | "beast"
   | "aquatic"
-  | "mythical_beast";
+  | "mythical_beast"
+  | "flame";
 
 export const speciesLabels: Record<Species, string> = {
   dragon: "ドラゴン",
@@ -13552,6 +14055,7 @@ export const speciesLabels: Record<Species, string> = {
   beast: "獣",
   aquatic: "水族",
   mythical_beast: "幻獣",
+  flame: "火族",
 };
 
 export type ItemId = string;

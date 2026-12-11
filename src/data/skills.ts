@@ -1249,6 +1249,228 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+  stone_cut_sheathed: {
+    id: "stone_cut_sheathed",
+    name: "石切・納刀",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: {
+          type: "single_enemy",
+        },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1,
+          },
+        ],
+      },
+    ],
+  },
+  stone_cut_unsheathed: {
+    id: "stone_cut_unsheathed",
+    name: "石切・抜刀",
+    attributes: ["thunder"],
+    category: "physical",
+    effects: [
+      {
+        target: {
+          type: "single_enemy",
+        },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 4.5,
+          },
+        ],
+      },
+      {
+        target: {
+          type: "self",
+        },
+        actions: [
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "stone_cut_unsheathed",
+            toSkillId: "stone_cut_sheathed",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "engulf_unsheathed",
+            toSkillId: "engulf_sheathed",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "venus_unsheathed",
+            toSkillId: "venus_sheathed",
+          },
+        ],
+      },
+    ],
+  },
+  engulf_sheathed: {
+    id: "engulf_sheathed",
+    name: "草薙ぎ・納刀",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: {
+          type: "single_enemy",
+        },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1,
+          },
+        ],
+      },
+    ],
+  },
+  engulf_unsheathed: {
+    id: "engulf_unsheathed",
+    name: "草薙ぎ・抜刀",
+    attributes: ["wind"],
+    category: "physical",
+    effects: [
+      {
+        target: {
+          type: "all_enemies",
+        },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 2.2,
+          },
+        ],
+      },
+      {
+        target: {
+          type: "self",
+        },
+        actions: [
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "stone_cut_unsheathed",
+            toSkillId: "stone_cut_sheathed",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "engulf_unsheathed",
+            toSkillId: "engulf_sheathed",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "venus_unsheathed",
+            toSkillId: "venus_sheathed",
+          },
+        ],
+      },
+    ],
+  },
+  venus_sheathed: {
+    id: "venus_sheathed",
+    name: "明星・納刀",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: {
+          type: "single_enemy",
+        },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 2.8,
+          },
+        ],
+      },
+      {
+        target: {
+          type: "self",
+        },
+        actions: [
+          { type: "change_reel", amount: 1 },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "stone_cut_sheathed",
+            toSkillId: "stone_cut_unsheathed",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "engulf_sheathed",
+            toSkillId: "engulf_unsheathed",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "venus_sheathed",
+            toSkillId: "venus_unsheathed",
+          },
+        ],
+      },
+    ],
+  },
+  venus_unsheathed: {
+    id: "venus_unsheathed",
+    name: "明星・抜刀",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: {
+          type: "single_enemy",
+        },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1.2,
+          },
+        ],
+      },
+    ],
+  },
+  futsumitamanotachi: {
+    id: "futsumitamanotachi",
+    name: "飛燕流奥義 布都御魂太刀",
+    attributes: ["thunder"],
+    category: "physical",
+    effects: [
+      {
+        target: {
+          type: "single_enemy",
+        },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 4.5,
+          },
+        ],
+      },
+      {
+        target: {
+          type: "self",
+        },
+        actions: [
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "stone_cut_unsheathed",
+            toSkillId: "stone_cut_sheathed",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "engulf_unsheathed",
+            toSkillId: "engulf_sheathed",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "venus_unsheathed",
+            toSkillId: "venus_sheathed",
+          },
+        ],
+      },
+    ],
+  },
   drilling_raid: {
     id: "drilling_raid",
     name: "穿孔急襲",
