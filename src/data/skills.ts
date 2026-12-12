@@ -368,6 +368,42 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+  aqua_power1: {
+    id: "aqua_power1",
+    name: "アクア!",
+    attributes: ["water"],
+    category: "magic",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1,
+            chance: 1,
+          },
+        ],
+      },
+    ],
+  },
+  aqua_power3: {
+    id: "aqua_power3",
+    name: "アクア!!!",
+    attributes: ["water"],
+    category: "magic",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 2,
+            chance: 1,
+          },
+        ],
+      },
+    ],
+  },
   shine: {
     id: "shine",
     name: "シャイン",
@@ -1079,6 +1115,200 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+  gold_stripes_slash: {
+    id: "gold_stripes_slash",
+    name: "金筋斬り",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 2.1,
+          },
+        ],
+      },
+      {
+        target: { type: "none" },
+        actions: [
+          {
+            type: "replace_used_skill",
+            toSkillId: "reforge_gold_stripes_slash",
+          },
+        ],
+      },
+    ],
+  },
+  reforge_gold_stripes_slash: {
+    id: "reforge_gold_stripes_slash",
+    name: "鍛え直し・金筋斬り",
+    attributes: ["none"],
+    category: "none",
+    effects: [
+      {
+        target: { type: "self" },
+        actions: [
+          {
+            type: "apply_status_effect",
+            statusEffectId: "attack_change",
+            params: {
+              type: "attack_change",
+              change: {
+                kind: "flat",
+                value: 10,
+              },
+            },
+          },
+        ],
+      },
+      {
+        target: { type: "none" },
+        actions: [
+          {
+            type: "replace_used_skill",
+            toSkillId: "gold_stripes_slash",
+          },
+        ],
+      },
+    ],
+  },
+  lightning_slash: {
+    id: "lightning_slash",
+    name: "稲妻斬り",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 2,
+          },
+        ],
+      },
+      {
+        target: { type: "none" },
+        actions: [
+          {
+            type: "replace_used_skill",
+            toSkillId: "reforge_lightning_slash",
+          },
+        ],
+      },
+    ],
+  },
+  reforge_lightning_slash: {
+    id: "reforge_lightning_slash",
+    name: "鍛え直し・稲妻斬り",
+    attributes: ["none"],
+    category: "none",
+    effects: [
+      {
+        target: { type: "self" },
+        actions: [
+          {
+            type: "apply_status_effect",
+            statusEffectId: "attack_change",
+            params: {
+              type: "attack_change",
+              change: {
+                kind: "flat",
+                value: 10,
+              },
+            },
+          },
+        ],
+      },
+      {
+        target: { type: "none" },
+        actions: [
+          {
+            type: "replace_used_skill",
+            toSkillId: "lightning_slash",
+          },
+        ],
+      },
+    ],
+  },
+  haganegitae_ichimonji: {
+    id: "haganegitae_ichimonji",
+    name: "鋼鍛一文字",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: {
+          type: "single_enemy",
+        },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 4,
+          },
+        ],
+      },
+      {
+        target: {
+          type: "self",
+        },
+        actions: [
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "gold_stripes_slash",
+            toSkillId: "reforge_gold_stripes_slash",
+          },
+          {
+            type: "replace_skill_on_target",
+            fromSkillId: "lightning_slash",
+            toSkillId: "reforge_lightning_slash",
+          },
+        ],
+      },
+    ],
+  },
+  tail_needle: {
+    id: "tail_needle",
+    name: "テイルニードル",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 0.9,
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "paralysis",
+            duration: 1,
+            chance: 0.25,
+          },
+        ],
+      },
+    ],
+  },
+  armor_blade: {
+    id: "armor_blade",
+    name: "アーマーブレード",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "random_enemies", count: 5, allowDuplicate: true },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 0.75,
+          },
+        ],
+      },
+    ],
+  },
   shining_wind: {
     id: "shining_wind",
     name: "輝く風",
@@ -1626,7 +1856,7 @@ export const skills: Record<string, SkillDefinition> = {
             type: "apply_status_effect",
             statusEffectId: "paralysis",
             duration: 1,
-            chance: 0.35,
+            chance: 0.3,
           },
         ],
       },
@@ -1690,6 +1920,39 @@ export const skills: Record<string, SkillDefinition> = {
             statusEffectId: "paralysis",
             duration: 1,
             chance: 0.5,
+          },
+        ],
+      },
+    ],
+  },
+  mermaid_rhapsody: {
+    id: "mermaid_rhapsody",
+    name: "マーメイドラプソディ",
+    attributes: ["water"],
+    category: "magic",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1,
+          },
+        ],
+      },
+      {
+        target: { type: "self" },
+        actions: [
+          {
+            type: "apply_status_effect",
+            statusEffectId: "speed_change",
+            params: {
+              type: "speed_change",
+              change: {
+                kind: "multiplier",
+                value: 1.3,
+              },
+            },
           },
         ],
       },

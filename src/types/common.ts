@@ -45,7 +45,8 @@ export type Species =
   | "beast"
   | "aquatic"
   | "mythical_beast"
-  | "flame";
+  | "flame"
+  | "gnome";
 
 export const speciesLabels: Record<Species, string> = {
   dragon: "ドラゴン",
@@ -62,6 +63,7 @@ export const speciesLabels: Record<Species, string> = {
   aquatic: "水族",
   mythical_beast: "幻獣",
   flame: "火族",
+  gnome: "土族",
 };
 
 export type ItemId = string;

@@ -50,4 +50,14 @@ export const speciesTeamBonuses: Partial<Record<Species, StatBonus>> = {
   mythical_beast: {
     attack: 4,
   },
+
+  aquatic: {
+    speed: 4,
+  },
+  flame: {
+    attack: 4,
+  },
+  gnome: {
+    maxHp: 10,
+  },
 };
