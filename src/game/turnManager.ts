@@ -1,6 +1,7 @@
 import type { BattleState, BattleUnit } from "../types/battle";
 import { addSpecialGauge } from "./battleQueries";
 import { getEffectiveSpeed } from "./statChanges";
+import { hasStatusEffect } from "./statusEffects";
 
 export function getAllBattleUnits(state: BattleState): BattleUnit[] {
   return [...state.allyTeam.units, ...state.enemyTeam.units];
@@ -31,11 +32,25 @@ export function findNextActor(state: BattleState): BattleUnit | null {
     return null;
   }
 
+  /**
+   * 洗脳中のユニットが残っている場合、
+   * 素早さに関係なく洗脳中のユニットを優先する。
+   *
+   * 洗脳中のユニットが複数いる場合は、
+   * その中で実効素早さが最大のユニットを選ぶ。
+   */
+  const brainwashedCandidates = candidates.filter((unit) => {
+    return hasStatusEffect(unit, "brainwash");
+  });
+
+  const prioritizedCandidates =
+    brainwashedCandidates.length > 0 ? brainwashedCandidates : candidates;
+
   const maxSpeed = Math.max(
-    ...candidates.map((unit) => getEffectiveSpeed(unit)),
+    ...prioritizedCandidates.map((unit) => getEffectiveSpeed(unit)),
   );
 
-  const fastestUnits = candidates.filter((unit) => {
+  const fastestUnits = prioritizedCandidates.filter((unit) => {
     return getEffectiveSpeed(unit) === maxSpeed;
   });
 

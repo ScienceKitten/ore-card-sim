@@ -135,6 +135,10 @@ export function getTargetTeam(
  *   self_team      -> opponent_team
  *   opponent_team  -> self_team
  *
+ * brainwash:
+ *   self_team      -> opponent_team
+ *   opponent_team  -> self_team
+ *
  * randomize_single:
  *   ユニット単体対象だけをランダム化する
  *   トランス用モードなので、チーム対象は変更しない。
@@ -143,7 +147,7 @@ export function resolveTargetTeam(
   targetTeam: TargetTeam,
   targetingMode: TargetingMode,
 ): TargetTeam {
-  if (targetingMode !== "reverse_team") {
+  if (targetingMode !== "reverse_team" && targetingMode !== "brainwash") {
     return targetTeam;
   }
 

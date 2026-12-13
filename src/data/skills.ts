@@ -3468,4 +3468,40 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+
+  acquisition: {
+    id: "acquisition",
+    name: "買収",
+    attributes: ["none"],
+    category: "none",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "apply_status_effect",
+            statusEffectId: "brainwash",
+          },
+        ],
+      },
+    ],
+  },
+  maneuvering_of_billionaire: {
+    id: "maneuvering_of_billionaire",
+    name: "大富豪の根回し",
+    attributes: ["none"],
+    category: "none",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "apply_status_effect",
+            statusEffectId: "confusion",
+            duration: 2,
+          },
+        ],
+      },
+    ],
+  },
 };

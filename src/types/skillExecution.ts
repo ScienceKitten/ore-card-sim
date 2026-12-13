@@ -19,8 +19,15 @@ export type SkillExecutionSource =
  *
  * randomize_single:
  *   単体対象の技に対して、ランダムに1体を選択する。
+ *
+ * brainwash:
+ *   敵味方を反転し、単体対象は反転後の相手を手動選択する。
  */
-export type TargetingMode = "normal" | "reverse_team" | "randomize_single";
+export type TargetingMode =
+  | "normal"
+  | "reverse_team"
+  | "randomize_single"
+  | "brainwash";
 
 /**
  * 1回の技実行中に維持する情報。

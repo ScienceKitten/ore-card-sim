@@ -28,6 +28,13 @@ export const statusEffectDefinitions: Record<
     defaultDuration: 1,
   },
 
+  brainwash: {
+    id: "brainwash",
+    name: "洗脳",
+    category: "harmful",
+    defaultDuration: 1,
+  },
+
   seal_physical: {
     id: "seal_physical",
     name: "物理封印",

@@ -20,7 +20,11 @@ import type {
   StatusEffectParams,
 } from "../types/statusEffect";
 import { statusEffectDefinitions } from "../data/statusEffects";
-import { getBattleUnitByInstanceId, updateBattleResult } from "./battleQueries";
+import {
+  getBattleUnitByInstanceId,
+  getOwnTeam,
+  updateBattleResult,
+} from "./battleQueries";
 import type { SkillCategory, SkillDefinition } from "../types/skill";
 import type { TargetingMode } from "../types/skillExecution";
 import {
@@ -56,6 +60,9 @@ export function isConfused(unit: BattleUnit): boolean {
 }
 export function isTranced(unit: BattleUnit): boolean {
   return hasStatusEffect(unit, "trance");
+}
+export function isBrainwashed(unit: BattleUnit): boolean {
+  return hasStatusEffect(unit, "brainwash");
 }
 
 export function canActByStatus(unit: BattleUnit): boolean {
@@ -236,6 +243,20 @@ export function addStatusEffect(input: AddStatusEffectInput): void {
   input.state.logs.unshift(
     `${input.target.definition.name} は${getStatusEffectName(input.statusEffectId)}になった。`,
   );
+
+  /**
+   * 洗脳を新たに付与した場合、
+   * そのターンにすでに行動済みでも未行動に戻す。
+   *
+   * 再付与はresolveIncompatibleStatusEffectsで
+   * 拒否されるため、ここでは新規付与時だけ通る。
+   */
+  if (input.statusEffectId === "brainwash") {
+    input.state.actedUnitInstanceIds =
+      input.state.actedUnitInstanceIds.filter((unitInstanceId) => {
+        return unitInstanceId !== input.target.instanceId;
+      });
+  }
 }
 
 /**
@@ -669,13 +690,19 @@ function cloneChargedAttackStatusParams(
  * 直接書かないための窓口。
  */
 export function getTargetingModeByStatus(unit: BattleUnit): TargetingMode {
-  /** * トランスと混乱は同時に存在しない仕様だが、 * 不正な戦闘データや将来の変更に備え、 * 両方ある場合はトランスを優先する。 */ if (
-    hasStatusEffect(unit, "trance")
-  ) {
+  /**
+   * トランス・混乱・洗脳は同時に存在しない仕様だが、
+   * 不正な戦闘データや将来の変更に備え、
+   * トランス > 混乱 > 洗脳の順に優先する。
+   */
+  if (hasStatusEffect(unit, "trance")) {
     return "randomize_single";
   }
   if (hasStatusEffect(unit, "confusion")) {
     return "reverse_team";
+  }
+  if (hasStatusEffect(unit, "brainwash")) {
+    return "brainwash";
   }
   return "normal";
 }
@@ -697,20 +724,96 @@ function resolveIncompatibleStatusEffects(
   const target = input.target;
 
   /**
-   * 混乱または麻痺中のユニットには、
+   * 混乱・洗脳・麻痺中のユニットには、
    * かばうを付与できない。
    */
   if (
     input.statusEffectId === "cover" &&
     (hasStatusEffect(target, "confusion") ||
+      hasStatusEffect(target, "brainwash") ||
       hasStatusEffect(target, "paralysis"))
   ) {
     input.state.logs.unshift(
-      `${target.definition.name} は混乱または麻痺しているため、かばう状態になれなかった。`,
+      `${target.definition.name} は混乱・洗脳・麻痺のいずれかのため、かばう状態になれなかった。`,
     );
 
     return false;
   }
+
+  /**
+   * 洗脳の付与条件。
+   *
+   * 洗脳中のユニットは他者を洗脳できない。
+   * アイテム由来（sourceSkillIdが item:）は対象外。
+   *
+   * 付与後に味方が倒れて唯一になっても
+   * 洗脳は解除しないため、ここでは付与時点の
+   * 生存者だけを確認する。
+   */
+  if (input.statusEffectId === "brainwash") {
+    if (hasBlockingBrainwashCaster(input)) {
+      return false;
+    }
+
+    if (hasStatusEffect(target, "brainwash")) {
+      input.state.logs.unshift(
+        `${target.definition.name} はすでに洗脳されている。`,
+      );
+
+      return false;
+    }
+
+    if (hasStatusEffect(target, "trance")) {
+      input.state.logs.unshift(
+        `${target.definition.name} はトランス状態のため洗脳されなかった。`,
+      );
+
+      return false;
+    }
+
+    if (hasStatusEffect(target, "confusion")) {
+      input.state.logs.unshift(
+        `${target.definition.name} は混乱しているため洗脳されなかった。`,
+      );
+
+      return false;
+    }
+
+    if (!hasOtherAliveTeammate(input.state, target)) {
+      input.state.logs.unshift(
+        `${target.definition.name} はチームに他の生存者がいないため洗脳されなかった。`,
+      );
+
+      return false;
+    }
+
+    const hadCover = hasStatusEffect(target, "cover");
+
+    if (hadCover) {
+      target.statusEffects = target.statusEffects.filter((statusEffect) => {
+        return statusEffect.id !== "cover";
+      });
+
+      input.state.logs.unshift(
+        `${target.definition.name} のかばうは洗脳により解除された。`,
+      );
+    }
+
+    const hadChargedAttack = hasStatusEffect(target, "charged_attack");
+
+    if (hadChargedAttack) {
+      target.statusEffects = target.statusEffects.filter((statusEffect) => {
+        return statusEffect.id !== "charged_attack";
+      });
+
+      input.state.logs.unshift(
+        `${target.definition.name} のチャージ攻撃は洗脳により解除された。`,
+      );
+    }
+
+    return true;
+  }
+
   /**
    * トランス中に混乱を付与しようとした場合、
    * 混乱は付与せず、トランスを維持する。
@@ -730,10 +833,11 @@ function resolveIncompatibleStatusEffects(
 
   /**
    * トランスを付与するとき、
-   * 既存の混乱を即座に解除する。
+   * 既存の混乱と洗脳を即座に解除する。
    */
   if (input.statusEffectId === "trance") {
     const hadConfusion = hasStatusEffect(target, "confusion");
+    const hadBrainwash = hasStatusEffect(target, "brainwash");
 
     if (hadConfusion) {
       target.statusEffects = target.statusEffects.filter((statusEffect) => {
@@ -745,6 +849,16 @@ function resolveIncompatibleStatusEffects(
       );
     }
 
+    if (hadBrainwash) {
+      target.statusEffects = target.statusEffects.filter((statusEffect) => {
+        return statusEffect.id !== "brainwash";
+      });
+
+      input.state.logs.unshift(
+        `${target.definition.name} の洗脳はトランスにより解除された。`,
+      );
+    }
+
     return true;
   }
 
@@ -752,6 +866,17 @@ function resolveIncompatibleStatusEffects(
    * 既存の混乱・チャージ攻撃の排他処理
    */
   if (input.statusEffectId === "confusion") {
+    /**
+     * 洗脳中のユニットには混乱を付与できない。
+     */
+    if (hasStatusEffect(target, "brainwash")) {
+      input.state.logs.unshift(
+        `${target.definition.name} は洗脳状態のため混乱しなかった。`,
+      );
+
+      return false;
+    }
+
     const hadCover = hasStatusEffect(target, "cover");
 
     if (hadCover) {
@@ -783,10 +908,11 @@ function resolveIncompatibleStatusEffects(
 
   if (
     input.statusEffectId === "charged_attack" &&
-    hasStatusEffect(target, "confusion")
+    (hasStatusEffect(target, "confusion") ||
+      hasStatusEffect(target, "brainwash"))
   ) {
     input.state.logs.unshift(
-      `${target.definition.name} は混乱しているためチャージ攻撃状態になれなかった。`,
+      `${target.definition.name} は混乱または洗脳状態のためチャージ攻撃状態になれなかった。`,
     );
 
     return false;
@@ -841,6 +967,50 @@ function resolveIncompatibleStatusEffects(
   }
 
   return true;
+}
+
+/**
+ * 洗脳を付与しようとしている発動者が、
+ * 現在洗脳されているか判定する。
+ *
+ * アイテム由来は発動者をユニットとして扱わない。
+ * HP0（死亡・死亡保留中）の発動者は生存扱いしない。
+ */
+function hasBlockingBrainwashCaster(
+  input: AddStatusEffectInput,
+): boolean {
+  if (input.sourceSkillId.startsWith("item:")) {
+    return false;
+  }
+
+  const sourceUnit = getBattleUnitByInstanceId(
+    input.state,
+    input.sourceUnitInstanceId,
+  );
+
+  if (!sourceUnit || sourceUnit.currentHp <= 0 || !isBrainwashed(sourceUnit)) {
+    return false;
+  }
+
+  input.state.logs.unshift(
+    `${sourceUnit.definition.name} は洗脳されているため、他者を洗脳できなかった。`,
+  );
+
+  return true;
+}
+
+/**
+ * 対象のチームに、対象以外の生存ユニットがいるか判定する。
+ *
+ * 死亡保留中（HP0）は生存扱いしない。
+ */
+function hasOtherAliveTeammate(
+  state: BattleState,
+  target: BattleUnit,
+): boolean {
+  return getOwnTeam(state, target).units.some((unit) => {
+    return unit.instanceId !== target.instanceId && unit.currentHp > 0;
+  });
 }
 
 export type FrostbiteBattleStatusEffect = BattleStatusEffect & {

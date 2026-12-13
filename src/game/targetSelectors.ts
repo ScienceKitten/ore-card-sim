@@ -199,6 +199,74 @@ export function resolveTargetSelector(
 
     case "randomize_single":
       return randomizeSingleTargetSelector(targetSelector);
+
+    case "brainwash":
+      return brainwashTargetSelector(targetSelector);
+  }
+}
+
+/**
+ * 洗脳状態で使用する対象選択へ変換する。
+ *
+ * 混乱とは異なり、単体対象は反転後の陣営から
+ * プレイヤーが手動選択する。
+ *
+ * single_enemy:
+ *   敵1体を手動選択
+ *   ↓
+ *   自分以外の味方1体を手動選択
+ *
+ * single_ally:
+ *   味方1体を手動選択
+ *   ↓
+ *   敵1体を手動選択
+ *
+ * 全体・ランダム対象は混乱と同様に敵味方を反転する。
+ * self、none、all_units、random_all_unitsは変換しない。
+ */
+function brainwashTargetSelector(
+  targetSelector: TargetSelector,
+): TargetSelector {
+  switch (targetSelector.type) {
+    case "single_enemy":
+      return {
+        type: "single_ally",
+        includeSelf: false,
+      };
+
+    case "single_ally":
+      return {
+        type: "single_enemy",
+      };
+
+    case "all_enemies":
+      return {
+        type: "all_allies",
+        includeSelf: false,
+      };
+
+    case "all_allies":
+      return {
+        type: "all_enemies",
+      };
+
+    case "random_enemies":
+      return {
+        type: "random_allies",
+        count: targetSelector.count,
+        allowDuplicate: targetSelector.allowDuplicate,
+        includeSelf: false,
+      };
+
+    case "random_allies":
+      return {
+        type: "random_enemies",
+        count: targetSelector.count,
+        allowDuplicate: targetSelector.allowDuplicate,
+      };
+
+    default:
+      return targetSelector;
   }
 }
 
@@ -464,5 +532,19 @@ export function isTargetSelectorAffectedByMode(
         targetSelector.type === "single_enemy" ||
         targetSelector.type === "single_ally"
       );
+
+    case "brainwash":
+      switch (targetSelector.type) {
+        case "single_enemy":
+        case "single_ally":
+        case "all_enemies":
+        case "all_allies":
+        case "random_enemies":
+        case "random_allies":
+          return true;
+
+        default:
+          return false;
+      }
   }
 }

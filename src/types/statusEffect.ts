@@ -8,6 +8,7 @@ export type StatusEffectId =
   | "poison"
   | "strong_poison"
   | "confusion"
+  | "brainwash"
   | "seal_physical"
   | "seal_magic"
   | "seal_breath"
