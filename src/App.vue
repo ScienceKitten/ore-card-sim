@@ -21,6 +21,8 @@ import {
 } from './game/statusEffects'
 import type { BattleState, BattleUnit } from './types/battle'
 import type { BattleSetup } from './types/setup'
+import { attributeLabels, speciesLabels } from './types/common'
+import { formatTeamBonusDisplay } from './game/teamBonus'
 import { finishActorTurn } from './game/actionLifecycle'
 import { resolveStartTurnEffects } from './game/startTurnEffect.ts'
 import { items } from "./data/items";
@@ -514,7 +516,7 @@ function getStatusEffectColorClass(
 
             <ul class="mt-1 list-disc pl-5">
               <li v-for="bonus in battleState.allyTeam.teamBonuses" :key="`${bonus.kind}-${bonus.key}`">
-                {{ bonus.label }}
+                {{ formatTeamBonusDisplay(bonus) }}
               </li>
             </ul>
           </div>
@@ -586,8 +588,8 @@ function getStatusEffectColorClass(
                 </p>
 
                 <p class="text-slate-400">
-                  属性: {{ unit.definition.attribute }} /
-                  種族: {{ unit.definition.species }} /
+                  属性: {{ attributeLabels[unit.definition.attribute] }} /
+                  種族: {{ speciesLabels[unit.definition.species] }} /
                   性別: {{ unit.definition.gender }}
                 </p>
 
@@ -619,7 +621,7 @@ function getStatusEffectColorClass(
 
             <ul class="mt-1 list-disc pl-5">
               <li v-for="bonus in battleState.enemyTeam.teamBonuses" :key="`${bonus.kind}-${bonus.key}`">
-                {{ bonus.label }}
+                {{ formatTeamBonusDisplay(bonus) }}
               </li>
             </ul>
           </div>
@@ -691,8 +693,8 @@ function getStatusEffectColorClass(
                 </p>
 
                 <p class="text-slate-400">
-                  属性: {{ unit.definition.attribute }} /
-                  種族: {{ unit.definition.species }} /
+                  属性: {{ attributeLabels[unit.definition.attribute] }} /
+                  種族: {{ speciesLabels[unit.definition.species] }} /
                   性別: {{ unit.definition.gender }}
                 </p>
 

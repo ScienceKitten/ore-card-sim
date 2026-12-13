@@ -1,5 +1,6 @@
 import type { UnitDefinition } from "../types/unit";
 import type { Attribute, Species } from "../types/common";
+import { attributeLabels, speciesLabels } from "../types/common";
 import type { StatBonus, TeamBonusResult } from "../types/teamBonus";
 import { attributeTeamBonuses, speciesTeamBonuses } from "../data/teamBonuses";
 
@@ -32,7 +33,7 @@ export function getTeamBonusResults(
         kind: "attribute",
         key: firstAttribute,
         bonus,
-        label: `${firstAttribute}属性統一ボーナス`,
+        label: `${attributeLabels[firstAttribute]}属性統一ボーナス`,
       });
     }
   }
@@ -45,7 +46,7 @@ export function getTeamBonusResults(
         kind: "species",
         key: firstSpecies,
         bonus,
-        label: `${firstSpecies}種族統一ボーナス`,
+        label: `${speciesLabels[firstSpecies]}種族統一ボーナス`,
       });
     }
   }
@@ -86,4 +87,50 @@ export function formatStatBonus(bonus: StatBonus): string {
   }
 
   return parts.join(" / ");
+}
+
+function formatSignedStatValue(value: number): string {
+  return value >= 0 ? `+${value}` : `${value}`;
+}
+
+/**
+ * 戦闘画面のチームボーナス表示用に、
+ * 能力の変動量をアイテム説明と同じ形式で返す。
+ *
+ * 例:
+ *   HP+10
+ *   攻撃+2、素早さ+4
+ */
+export function formatTeamBonusStatValue(bonus: StatBonus): string {
+  const parts: string[] = [];
+
+  if (bonus.maxHp) {
+    parts.push(`HP${formatSignedStatValue(bonus.maxHp)}`);
+  }
+
+  if (bonus.attack) {
+    parts.push(`攻撃${formatSignedStatValue(bonus.attack)}`);
+  }
+
+  if (bonus.speed) {
+    parts.push(`素早さ${formatSignedStatValue(bonus.speed)}`);
+  }
+
+  return parts.join("、");
+}
+
+/**
+ * 戦闘画面のチームボーナスを
+ * 「種族統一ボーナス：ドラゴン(HP+10)」の形式で返す。
+ */
+export function formatTeamBonusDisplay(result: TeamBonusResult): string {
+  const categoryLabel =
+    result.kind === "attribute" ? "属性統一ボーナス" : "種族統一ボーナス";
+
+  const nameLabel =
+    result.kind === "attribute"
+      ? attributeLabels[result.key as Attribute]
+      : speciesLabels[result.key as Species];
+
+  return `${categoryLabel}：${nameLabel}(${formatTeamBonusStatValue(result.bonus)})`;
 }

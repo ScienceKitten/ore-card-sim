@@ -9,6 +9,18 @@ export type Attribute =
   | "poison"
   | "none";
 
+export const attributeLabels: Record<Attribute, string> = {
+  fire: "炎",
+  water: "水",
+  wind: "風",
+  earth: "土",
+  heat: "熱",
+  ice: "氷",
+  thunder: "雷",
+  poison: "毒",
+  none: "無",
+};
+
 export const attributeOrder: Attribute[] = [
   "fire",
   "water",
