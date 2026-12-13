@@ -119,6 +119,16 @@ export function selectTargetsAutomatically(
       );
     }
 
+    case "all_units": {
+      const aliveUnits = getAliveUnits(getAllBattleUnits(state));
+
+      return filterSelfFromCandidates(
+        aliveUnits,
+        actor,
+        targetSelector.includeSelf,
+      );
+    }
+
     case "random_enemies": {
       const enemies = getAliveUnits(getOpponentTeam(state, actor).units);
 
@@ -357,6 +367,18 @@ export function hasAvailableTargets(
 
       const candidates = filterSelfFromCandidates(
         allies,
+        actor,
+        targetSelector.includeSelf,
+      );
+
+      return candidates.length > 0;
+    }
+
+    case "all_units": {
+      const allUnits = getAliveUnits(getAllBattleUnits(state));
+
+      const candidates = filterSelfFromCandidates(
+        allUnits,
         actor,
         targetSelector.includeSelf,
       );

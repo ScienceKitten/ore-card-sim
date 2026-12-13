@@ -141,6 +141,7 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 - `single_ally`（`includeSelf` 指定可）
 - `all_enemies`
 - `all_allies`（`includeSelf` 指定可）
+- `all_units`（敵味方問わず全ユニット。`includeSelf` 指定可）
 - `random_enemies`
 - `random_allies`（`includeSelf` 指定可）
 - `random_all_units`（`includeSelf` 指定可）
@@ -534,30 +535,30 @@ item:<itemId>
 
 状態異常定義は `statusEffectDefinitions` に名前、デフォルト分類、デフォルト継続ターンを持つ。
 
-| ID                       | 表示名           | 既定分類 |                            既定ターン |
-| ------------------------ | ---------------- | -------- | ------------------------------------: |
-| `paralysis`              | 麻痺             | harmful  |                                     1 |
-| `poison`                 | 毒               | harmful  |                                    99 |
-| `strong_poison`          | 猛毒             | harmful  |                                    99 |
-| `confusion`              | 混乱             | harmful  |                                     1 |
-| `seal_physical`          | 物理封印         | harmful  |                                     3 |
-| `seal_magic`             | 魔法封印         | harmful  |                                     3 |
-| `seal_breath`            | ブレス封印       | harmful  |                                     3 |
-| `seal_change_reel`       | リール移動封印   | harmful  |                                     1 |
-| `counter`                | カウンター       | except   |                                     3 |
-| `charged_attack`         | チャージ攻撃     | except   |                                     2 |
-| `heal_block`             | 回復無効         | harmful  |                                     3 |
-| `frostbite`              | 凍傷             | harmful  |                                     3 |
-| `damage_chain`           | ダメージチェーン | harmful  |                                     2 |
-| `blessing`               | 加護             | benefit  |                                    99 |
-| `curse`                  | 呪い             | harmful  |                                     2 |
-| `attack_change`          | 攻撃変化         | benefit  |                                    99 |
-| `speed_change`           | 素早さ変化       | benefit  |                                    99 |
-| `defense_change`         | 防御変化         | harmful  |                                     3 |
-| `trance`                 | トランス         | harmful  |                                     3 |
-| `instant_death_immunity` | 即死無効         | benefit  |                                    99 |
-| `cover`                  | かばう           | except   | 1（確定仕様。現行データは2、8.9参照） |
-| `command_change`         | コマンド変化     | except   |                                     3 |
+| ID                       | 表示名           | 既定分類 | 既定ターン |
+| ------------------------ | ---------------- | -------- | ---------: |
+| `paralysis`              | 麻痺             | harmful  |          1 |
+| `poison`                 | 毒               | harmful  |         99 |
+| `strong_poison`          | 猛毒             | harmful  |         99 |
+| `confusion`              | 混乱             | harmful  |          1 |
+| `seal_physical`          | 物理封印         | harmful  |          3 |
+| `seal_magic`             | 魔法封印         | harmful  |          3 |
+| `seal_breath`            | ブレス封印       | harmful  |          3 |
+| `seal_change_reel`       | リール移動封印   | harmful  |          1 |
+| `counter`                | カウンター       | except   |          3 |
+| `charged_attack`         | チャージ攻撃     | except   |          2 |
+| `heal_block`             | 回復無効         | harmful  |          3 |
+| `frostbite`              | 凍傷             | harmful  |          3 |
+| `damage_chain`           | ダメージチェーン | harmful  |          2 |
+| `blessing`               | 加護             | benefit  |         99 |
+| `curse`                  | 呪い             | harmful  |          2 |
+| `attack_change`          | 攻撃変化         | benefit  |         99 |
+| `speed_change`           | 素早さ変化       | benefit  |         99 |
+| `defense_change`         | 防御変化         | harmful  |          3 |
+| `trance`                 | トランス         | harmful  |          3 |
+| `instant_death_immunity` | 即死無効         | benefit  |         99 |
+| `cover`                  | かばう           | except   |          2 |
+| `command_change`         | コマンド変化     | except   |          3 |
 
 `apply_status_effect` 側から次を上書き可能。
 
@@ -1129,10 +1130,6 @@ webgame-ts/
 ## 8.8 テスト不足
 
 状態異常相互作用や死亡保留の自動テストは存在しない。乱数を含む処理も多く、回帰不具合の検出が難しい。新しいパラメータ（能力変化、防御変化、コマンド変化、召喚、かばう、即死など）や、それらの相互作用（トランス・混乱・かばうの排他、死亡確定時の状態異常解除など）を対象とした網羅的な検証も未整備。
-
-## 8.9 かばうの継続ターン
-
-確定仕様は1ターンだが、現行コードの `statusEffectDefinitions` では `cover` の `defaultDuration` が2。技データ側で `duration` を指定していない場合は2ターンになる。仕様と実装を揃えるにはデータ定義の確認・修正が必要。
 
 ## 8.10 呪いによる死亡と共通死亡確定
 

@@ -1612,7 +1612,7 @@ export const skills: Record<string, SkillDefinition> = {
         actions: [
           {
             type: "damage",
-            multiplier: 2.8,
+            multiplier: 2.5,
           },
         ],
       },
@@ -2767,22 +2767,7 @@ export const skills: Record<string, SkillDefinition> = {
     category: "magic",
     effects: [
       {
-        target: {
-          type: "all_enemies",
-        },
-        actions: [
-          {
-            type: "apply_status_effect",
-            statusEffectId: "damage_chain",
-            params: {
-              type: "damage_chain",
-              multiplier: 1,
-            },
-          },
-        ],
-      },
-      {
-        target: { type: "all_allies", includeSelf: false },
+        target: { type: "all_units", includeSelf: false },
         actions: [
           {
             type: "apply_status_effect",
@@ -2803,6 +2788,15 @@ export const skills: Record<string, SkillDefinition> = {
             type: "heal",
             amount: 300,
             increaseMaxHp: true,
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "damage_chain",
+            duration: 3,
+            params: {
+              type: "damage_chain",
+              multiplier: 1,
+            },
           },
         ],
       },
@@ -3163,32 +3157,7 @@ export const skills: Record<string, SkillDefinition> = {
     category: "magic",
     effects: [
       {
-        target: { type: "all_enemies" },
-        actions: [
-          {
-            type: "conditional_action",
-            conditions: {
-              statusEffectIds: ["poison"],
-            },
-            matchedActions: [
-              {
-                type: "apply_status_effect",
-                statusEffectId: "strong_poison",
-                chance: 0.6,
-              },
-            ],
-            unmatchedActions: [
-              {
-                type: "apply_status_effect",
-                statusEffectId: "poison",
-                chance: 0.6,
-              },
-            ],
-          },
-        ],
-      },
-      {
-        target: { type: "all_allies" },
+        target: { type: "all_units" },
         actions: [
           {
             type: "conditional_action",
