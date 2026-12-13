@@ -1,5 +1,6 @@
 import type { BattleState, BattleUnit, UsedReelSlot } from "../types/battle";
 import type { EffectAction, SkillDefinition } from "../types/skill";
+import { skills } from "../data/skills";
 import { rollChance } from "../utils/random";
 import { calculateDamage, getAttributeEffectivenessText } from "./damage";
 import {
@@ -437,6 +438,10 @@ function applyExtraAction(context: EffectContext): void {
   );
 }
 
+function getSkillNameById(skillId: string): string {
+  return skills[skillId]?.name ?? skillId;
+}
+
 function applyReplaceSkillOnTarget(
   fromSkillId: string,
   toSkillId: string,
@@ -457,11 +462,11 @@ function applyReplaceSkillOnTarget(
 
     if (replacedCount > 0) {
       context.state.logs.unshift(
-        `${target.definition.name} の技「${fromSkillId}」が ${replacedCount} 個「${toSkillId}」に変化した。`,
+        `${target.definition.name} の技「${getSkillNameById(fromSkillId)}」が ${replacedCount} 個「${getSkillNameById(toSkillId)}」に変化した。`,
       );
     } else {
       context.state.logs.unshift(
-        `${target.definition.name} は「${fromSkillId}」を持っていなかった。`,
+        `${target.definition.name} は「${getSkillNameById(fromSkillId)}」を持っていなかった。`,
       );
     }
   }
@@ -504,7 +509,7 @@ function applyReplaceUsedSkill(
   reel[usedReelSlot.slotIndex] = toSkillId;
 
   context.state.logs.unshift(
-    `${actor.definition.name} の使用した技枠が「${oldSkillId}」から「${toSkillId}」に変化した。`,
+    `${actor.definition.name} の使用した技枠が「${getSkillNameById(oldSkillId)}」から「${getSkillNameById(toSkillId)}」に変化した。`,
   );
 }
 function applyStatusEffect(
