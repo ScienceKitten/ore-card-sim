@@ -142,6 +142,8 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 - `single_ally`（`includeSelf` 指定可）
 - `all_enemies`
 - `all_allies`（`includeSelf` 指定可）
+- `follower_enemies`（相手チームのリーダー以外）
+- `follower_allies`（味方のリーダー以外。`includeSelf` 指定可）
 - `all_units`（敵味方問わず全ユニット。`includeSelf` 指定可）
 - `random_enemies`
 - `random_allies`（`includeSelf` 指定可）
@@ -150,6 +152,8 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 - `none`
 
 ランダム対象は `count` と `allowDuplicate` を持ち、重複許可時は同じユニットが複数回選ばれる。
+
+`follower_enemies` / `follower_allies` は、リーダー以外の各位置を1回ずつ対象にする。その位置のユニットが倒れている場合はその位置は対象なしとなり、他の位置は通常どおり対象になる。対象が1体もいなければ、そのエフェクトはスキップされる。`follower_allies` の `includeSelf` は、使用者自身がリーダー以外のときに自身を含めるかどうかを指定する（リーダーは常に対象外）。
 
 対象を持たないチーム対象効果（召喚・必殺技ゲージ変更）は共通型 `TargetTeam`（`"self_team"` | `"opponent_team"`）で使用者基準のチームを指定する。`ally` / `enemy` は使わない。
 
@@ -173,6 +177,8 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 | `single_ally`    | 敵からランダム1体                                            |
 | `all_enemies`    | 自分以外の味方全員                                           |
 | `all_allies`     | 敵全員                                                       |
+| `follower_enemies` | 自分以外の味方のリーダー以外                               |
+| `follower_allies`  | 敵のリーダー以外                                           |
 | `random_enemies` | 自分以外の味方からランダム（`count`・`allowDuplicate` 維持） |
 | `random_allies`  | 敵からランダム（`count`・`allowDuplicate` 維持）             |
 | その他           | 変換しない                                                   |
@@ -185,6 +191,8 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 | `single_ally`    | 敵1体を手動選択                                              |
 | `all_enemies`    | 自分以外の味方全員                                           |
 | `all_allies`     | 敵全員                                                       |
+| `follower_enemies` | 自分以外の味方のリーダー以外（自動選択）                   |
+| `follower_allies`  | 敵のリーダー以外（自動選択）                               |
 | `random_enemies` | 自分以外の味方からランダム（`count`・`allowDuplicate` 維持） |
 | `random_allies`  | 敵からランダム（`count`・`allowDuplicate` 維持）             |
 | その他           | 変換しない                                                   |
@@ -1441,3 +1449,4 @@ HP適用、ゲージ、チャージ解除、死亡保留、ダメージチェー
 - 複数エフェクト技で対象がいない場合、技全体の終了からそのエフェクトだけのスキップへ変更された（混乱の最初のエフェクトの70%失敗を除く）。
 - 状態異常バッジの表示が、分類別の色分けと変化量表示に変更された。
 - 洗脳（`brainwash`）が追加され、対象反転、行動優先、行動済み解除、洗脳者による再付与禁止を実装した。
+- `follower_enemies` / `follower_allies` が追加され、リーダー以外の各位置を1回ずつ対象にできるようになった。混乱・洗脳では敵味方を反転する。

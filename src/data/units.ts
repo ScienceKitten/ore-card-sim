@@ -299,6 +299,7 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "devastator_zeta_flare",
+    defaultItemId: "heavy_sword",
   },
   {
     id: "dracomachina_breath",
@@ -1579,6 +1580,7 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "vastila_tempest",
+    defaultItemId: "heavy_sword",
   },
   {
     id: "aliba_billionaire",
@@ -1617,6 +1619,7 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "maneuvering_of_billionaire",
+    defaultItemId: "speed_shoes",
   },
   {
     id: "test_unit",

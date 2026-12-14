@@ -29,6 +29,15 @@ function filterSelfFromCandidates(
 }
 
 /**
+ * リーダーではないユニットを返す。
+ *
+ * 倒れている位置のユニットは、呼び出し側で getAliveUnits により除外する。
+ */
+function getFollowerUnits(units: BattleUnit[]): BattleUnit[] {
+  return units.filter((unit) => unit.position !== "leader");
+}
+
+/**
  * 候補から指定回数ランダムに対象を選ぶ。
  */
 function selectRandomTargets(
@@ -114,6 +123,23 @@ export function selectTargetsAutomatically(
 
       return filterSelfFromCandidates(
         aliveAllies,
+        actor,
+        targetSelector.includeSelf,
+      );
+    }
+
+    case "follower_enemies":
+      return getAliveUnits(
+        getFollowerUnits(getOpponentTeam(state, actor).units),
+      );
+
+    case "follower_allies": {
+      const followers = getAliveUnits(
+        getFollowerUnits(getOwnTeam(state, actor).units),
+      );
+
+      return filterSelfFromCandidates(
+        followers,
         actor,
         targetSelector.includeSelf,
       );
@@ -239,6 +265,17 @@ function brainwashTargetSelector(
         type: "single_enemy",
       };
 
+    case "follower_enemies":
+      return {
+        type: "follower_allies",
+        includeSelf: false,
+      };
+
+    case "follower_allies":
+      return {
+        type: "follower_enemies",
+      };
+
     case "all_enemies":
       return {
         type: "all_allies",
@@ -307,6 +344,29 @@ function reverseTeamTargetSelector(
         type: "random_enemies",
         count: 1,
         allowDuplicate: false,
+      };
+
+    /**
+     * 相手チームのリーダー以外
+     * ↓
+     * 自分以外の味方のリーダー以外
+     */
+    case "follower_enemies":
+      return {
+        type: "follower_allies",
+        includeSelf: false,
+      };
+
+    /**
+     * 味方のリーダー以外
+     * ↓
+     * 相手チームのリーダー以外
+     *
+     * 元のincludeSelfは、敵対象へ変換されるため引き継がない。
+     */
+    case "follower_allies":
+      return {
+        type: "follower_enemies",
       };
 
     /**
@@ -442,6 +502,27 @@ export function hasAvailableTargets(
       return candidates.length > 0;
     }
 
+    case "follower_enemies":
+      return (
+        getAliveUnits(
+          getFollowerUnits(getOpponentTeam(state, actor).units),
+        ).length > 0
+      );
+
+    case "follower_allies": {
+      const followers = getAliveUnits(
+        getFollowerUnits(getOwnTeam(state, actor).units),
+      );
+
+      return (
+        filterSelfFromCandidates(
+          followers,
+          actor,
+          targetSelector.includeSelf,
+        ).length > 0
+      );
+    }
+
     case "all_units": {
       const allUnits = getAliveUnits(getAllBattleUnits(state));
 
@@ -519,6 +600,8 @@ export function isTargetSelectorAffectedByMode(
         case "single_ally":
         case "all_enemies":
         case "all_allies":
+        case "follower_enemies":
+        case "follower_allies":
         case "random_enemies":
         case "random_allies":
           return true;
@@ -539,6 +622,8 @@ export function isTargetSelectorAffectedByMode(
         case "single_ally":
         case "all_enemies":
         case "all_allies":
+        case "follower_enemies":
+        case "follower_allies":
         case "random_enemies":
         case "random_allies":
           return true;

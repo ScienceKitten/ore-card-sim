@@ -3493,7 +3493,7 @@ export const skills: Record<string, SkillDefinition> = {
     category: "none",
     effects: [
       {
-        target: { type: "all_enemies" },
+        target: { type: "follower_enemies" },
         actions: [
           {
             type: "apply_status_effect",

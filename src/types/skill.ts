@@ -46,6 +46,8 @@ export type TargetSelector =
   | { type: "single_ally"; includeSelf?: boolean }
   | { type: "all_enemies" }
   | { type: "all_allies"; includeSelf?: boolean }
+  | { type: "follower_enemies" }
+  | { type: "follower_allies"; includeSelf?: boolean }
   | { type: "all_units"; includeSelf?: boolean }
   | {
       type: "random_enemies";
