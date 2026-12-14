@@ -63,7 +63,7 @@ export interface SkillExecutionInfo {
   useOriginalTargetingForWholeSkill: boolean;
 
   /**
-   * この技内で、damageまたはdrainの対象になったユニット。
+   * この技内で、damageの対象になったユニット。
    *
    * カウンターのrequireDamage判定に使う。
    */

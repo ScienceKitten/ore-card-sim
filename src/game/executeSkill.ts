@@ -1145,7 +1145,7 @@ function applySummonAction(
    * initiallyAlive集合へ追加する。
    *
    * これにより、召喚後のactionsに含まれる
-   * damageやdrainを召喚ユニットへ
+   * damageを召喚ユニットへ
    * 正常に適用できる。
    */
   executionInfo.damageResolution.initiallyAliveUnitInstanceIds.add(

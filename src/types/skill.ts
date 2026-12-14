@@ -71,7 +71,6 @@ export type TargetSelector =
 
 export type EffectAction =
   | DamageAction
-  | DrainAction
   | HealAction
   | ChangeReelAction
   | GaugeAction
@@ -108,6 +107,17 @@ export interface DamageAction {
    * 0.05 = ±5%
    */
   variance?: number;
+
+  /**
+   * ドレイン回復倍率。
+   * 未定義または0以下ならダメージのみ。
+   * 0より大きい場合、アンデッド以外の対象への
+   * 合計計算ダメージ × この倍率を回復する。
+   * 例:
+   * 1 = 与えたダメージと同じだけ回復
+   * 0.5 = 与えたダメージの半分回復
+   */
+  drainMultiplier?: number;
 }
 
 export interface HealAction {
@@ -268,34 +278,6 @@ export interface RemoveStatusEffectAction {
   sourceSkillIds?: SkillId[];
 
   chance?: number;
-}
-export interface DrainAction {
-  type: "drain";
-
-  /**
-   * 使用者の攻撃力に対するダメージ倍率。
-   */
-  multiplier: number;
-
-  /**
-   * 実際に与えたダメージに対する回復倍率。
-   * 例:
-   * 1 = 与えたダメージと同じだけ回復
-   * 0.5 = 与えたダメージの半分回復
-   */
-  healMultiplier: number;
-
-  /**
-   * 発生確率。
-   * 1 = 100%
-   */
-  chance?: number;
-
-  /**
-   * ダメージのランダム振れ幅。
-   * 0.05 = ±5%
-   */
-  variance?: number;
 }
 
 export interface RandomAction {

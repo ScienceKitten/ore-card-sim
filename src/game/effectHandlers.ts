@@ -60,14 +60,21 @@ export function applyEffectAction(
   context: EffectContext,
 ): void {
   switch (action.type) {
-    case "damage":
+    case "damage": {
+      const isDrain = (action.drainMultiplier ?? 0) > 0;
+
       if (!rollChance(action.chance ?? 1)) {
-        context.state.logs.unshift("しかし、ダメージ効果は発生しなかった。");
+        context.state.logs.unshift(
+          isDrain
+            ? "しかし、ドレイン効果は発生しなかった。"
+            : "しかし、ダメージ効果は発生しなかった。",
+        );
         return;
       }
 
       applyDamage(action, targets, context);
       return;
+    }
 
     case "heal":
       if (!rollChance(action.chance ?? 1)) {
@@ -161,15 +168,6 @@ export function applyEffectAction(
 
       return;
 
-    case "drain":
-      if (!rollChance(action.chance ?? 1)) {
-        context.state.logs.unshift("しかし、ドレイン効果は発生しなかった。");
-        return;
-      }
-
-      applyDrain(action, targets, context);
-      return;
-
     case "instant_death":
       applyInstantDeath(action, targets, context);
       return;
@@ -254,6 +252,12 @@ function applyDamage(
         `アンデッド種族補正: x${calculation.undeadCategoryMultiplier.toFixed(2)}`,
       );
     }
+  }
+
+  const drainMultiplier = action.drainMultiplier ?? 0;
+
+  if (drainMultiplier > 0) {
+    applyDrainHealing(drainMultiplier, results, context);
   }
 
   return results;
@@ -596,21 +600,16 @@ interface AppliedDamageResult {
   afterHp: number;
 }
 
-function applyDrain(
-  action: Extract<EffectAction, { type: "drain" }>,
-  targets: BattleUnit[],
+function applyDrainHealing(
+  drainMultiplier: number,
+  damageResults: AppliedDamageResult[],
   context: EffectContext,
 ): void {
-  const damageAction: Extract<EffectAction, { type: "damage" }> = {
-    type: "damage",
-    multiplier: action.multiplier,
-    variance: action.variance,
-    chance: 1,
-  };
-
-  const damageResults = applyDamage(damageAction, targets, context);
-
   const totalCalculatedDamage = damageResults.reduce((total, result) => {
+    if (result.target.definition.species === "undead") {
+      return total;
+    }
+
     return total + result.calculatedDamage;
   }, 0);
 
@@ -630,7 +629,7 @@ function applyDrain(
 
   const healAmount = Math.max(
     1,
-    Math.floor(totalCalculatedDamage * action.healMultiplier),
+    Math.floor(totalCalculatedDamage * drainMultiplier),
   );
 
   const healingResult = applyHealing({

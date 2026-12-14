@@ -214,7 +214,6 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 現行の `EffectAction` には次がある。
 
 - `damage`
-- `drain`
 - `heal`
 - `reduce_hp_rate`
 - `instant_death`
@@ -230,7 +229,7 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 - `conditional_action`
 - `do_nothing`
 
-`chance` を持つ効果（`damage`、`heal`、`reduce_hp_rate`、`change_reel`、`change_special_gauge`、`extra_action`、`replace_*`、`drain`、`summon`）は、効果全体に対して1回だけ確率判定する。`apply_status_effect` と `remove_status_effect` の `chance` は対象ごとに判定する。`instant_death` の `chance` も対象ごとに判定する。
+`chance` を持つ効果（`damage`、`heal`、`reduce_hp_rate`、`change_reel`、`change_special_gauge`、`extra_action`、`replace_*`、`summon`）は、効果全体に対して1回だけ確率判定する。`apply_status_effect` と `remove_status_effect` の `chance` は対象ごとに判定する。`instant_death` の `chance` も対象ごとに判定する。
 
 ### 回復 `heal`
 
@@ -354,7 +353,7 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 - 防御側が持つすべての防御変化の `multiplier` を、途中で丸めずに乗算する（`×1.5` が2つなら `×2.25`）。アンデッドの技カテゴリ補正とも乗算する。
 - `origin.type === "skill"` のダメージだけに適用する。カウンター、毒、猛毒、凍傷、ダメージチェーンなど直接効果には適用しない。
 
-ドレインは、`damage` と同じ計算でダメージを与えたうえで、実際に計算された合計ダメージ × `healMultiplier`（切り捨て、最低1）を使用者が回復する。回復は共通回復処理を通る。
+ドレインは `damage` の任意パラメータ `drainMultiplier` で表現する。未定義または0以下なら通常のダメージのみ。0より大きい場合、**アンデッド以外の対象**への合計計算ダメージ × `drainMultiplier`（切り捨て、最低1）を使用者が回復する。回復は共通回復処理を通る。対象がアンデッドの場合、その対象の計算ダメージは吸収量に含めない。
 
 ## 2.8 属性相性
 
@@ -397,7 +396,7 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 
 ## 2.10 共通ダメージ処理と死亡保留
 
-`damage`（およびドレイン、毒・猛毒・凍傷、ダメージチェーン伝搬）のダメージは `applyBattleDamage()` を通す設計になっている。
+`damage`（ドレインを含む。毒・猛毒・凍傷、ダメージチェーン伝搬も同様）のダメージは `applyBattleDamage()` を通す設計になっている。
 
 共通処理の役割:
 
@@ -713,7 +712,7 @@ item:<itemId>
 - `counterActionsToAttacker`
 - `counterActionsToSelf`
 
-技中にカウンター候補を記録し、技処理後に解決する。1件のカウンターの全アクション終了後に死亡確定する。カウンター状態を持つ相手チームのユニットが対象になり、技カテゴリが `counterCategories` に含まれ、`requireDamage` を満たす（技内で `damage` / `drain` の対象になっている）場合に候補になる。`nullifyCategories` に含まれるカテゴリの技は、その対象への効果を無効化する。かばうによって対象が置換された場合、カウンターは置換後のユニットについて判定される。
+技中にカウンター候補を記録し、技処理後に解決する。1件のカウンターの全アクション終了後に死亡確定する。カウンター状態を持つ相手チームのユニットが対象になり、技カテゴリが `counterCategories` に含まれ、`requireDamage` を満たす（技内で `damage` の対象になっている）場合に候補になる。`nullifyCategories` に含まれるカテゴリの技は、その対象への効果を無効化する。かばうによって対象が置換された場合、カウンターは置換後のユニットについて判定される。
 
 ### チャージ攻撃
 
@@ -1082,7 +1081,7 @@ webgame-ts/
 - 重複ランダム対象
 - 複数属性倍率
 - アンデッドへの物理・魔法補正
-- 通常ダメージ、回復、ドレイン
+- 通常ダメージ、回復、ドレイン（`damage` の `drainMultiplier`）
 - 回復時の最大HP増加
 - HP割合減少
 - 即死、即死無効
@@ -1450,3 +1449,4 @@ HP適用、ゲージ、チャージ解除、死亡保留、ダメージチェー
 - 状態異常バッジの表示が、分類別の色分けと変化量表示に変更された。
 - 洗脳（`brainwash`）が追加され、対象反転、行動優先、行動済み解除、洗脳者による再付与禁止を実装した。
 - `follower_enemies` / `follower_allies` が追加され、リーダー以外の各位置を1回ずつ対象にできるようになった。混乱・洗脳では敵味方を反転する。
+- 実行効果 `drain` を `damage` の任意パラメータ `drainMultiplier` に統合した。0より大きい場合に回復し、アンデッド対象の計算ダメージは吸収量に含めない。

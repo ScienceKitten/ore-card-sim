@@ -767,9 +767,9 @@ export const skills: Record<string, SkillDefinition> = {
         target: { type: "single_enemy" },
         actions: [
           {
-            type: "drain",
+            type: "damage",
             multiplier: 1.5,
-            healMultiplier: 0.8,
+            drainMultiplier: 0.8,
           },
         ],
       },
