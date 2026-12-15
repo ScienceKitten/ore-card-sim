@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { attributeOrder, type Attribute, type ItemId, type Position, type UnitId } from '../types/common'
 import type { UnitDefinition } from '../types/unit'
 import type { BattleSetup } from '../types/setup'
 import type { ItemDefinition } from "../types/item";
 import { statusEffectDefinitions } from '../data/statusEffects';
+import UnitPickerModal from './UnitPickerModal.vue';
 
 const props = defineProps<{
   units: UnitDefinition[];
@@ -161,6 +162,68 @@ const selected = reactive<BattleSetup>(
     ? cloneSetup(props.initialSetup)
     : createDefaultSetup(),
 )
+
+const unitPickerTarget = ref<{
+  side: 'ally' | 'enemy'
+  position: Position
+} | null>(null)
+
+const unitPickerTitle = computed(() => {
+  const target = unitPickerTarget.value
+
+  if (!target) {
+    return ''
+  }
+
+  const sideLabel = target.side === 'ally' ? '味方' : '敵'
+  const positionLabel =
+    positions.find((position) => {
+      return position.key === target.position
+    })?.label ?? ''
+
+  return `ユニットを選択（${sideLabel} / ${positionLabel}）`
+})
+
+const pickerSelectedUnitId = computed<UnitId>(() => {
+  const target = unitPickerTarget.value
+
+  if (!target) {
+    return ''
+  }
+
+  return selected[target.side][target.position]
+})
+
+function openUnitPicker(
+  side: 'ally' | 'enemy',
+  position: Position,
+): void {
+  unitPickerTarget.value = {
+    side,
+    position,
+  }
+}
+
+function closeUnitPicker(): void {
+  unitPickerTarget.value = null
+}
+
+function handleUnitSelected(unitId: UnitId): void {
+  const target = unitPickerTarget.value
+
+  if (!target) {
+    return
+  }
+
+  const currentUnitId = selected[target.side][target.position]
+
+  if (currentUnitId !== unitId) {
+    selected[target.side][target.position] = unitId
+    applyDefaultItemForSelectedUnit(target.side, target.position)
+  }
+
+  unitPickerTarget.value = null
+}
 
 const canStartBattle = computed(() => {
   return (
@@ -388,7 +451,7 @@ function getItemStatusDescription(
 </script>
 
 <template>
-  <main class="min-h-screen bg-slate-950 text-white p-6">
+  <main class="min-h-screen bg-slate-950 text-white p-4 sm:p-6">
     <div class="mx-auto max-w-6xl">
       <header class="mb-8">
         <h1 class="text-3xl font-bold text-blue-400">
@@ -411,7 +474,7 @@ function getItemStatusDescription(
         </ul>
       </div>
 
-      <div class="grid grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section class="rounded-2xl border border-blue-800 bg-slate-900 p-5">
           <h2 class="mb-4 text-2xl font-bold text-blue-300">
             味方チーム
@@ -424,24 +487,21 @@ function getItemStatusDescription(
                 {{ position.label }}
               </label>
 
-              <select v-model="selected.ally[position.key]"
-                @change="applyDefaultItemForSelectedUnit('ally', position.key)"
-                class="w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2" :style="{
+              <button type="button"
+                class="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-left transition hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                @click="openUnitPicker('ally', position.key)">
+                <span class="min-w-0 truncate font-bold" :style="{
                   color: getSelectedUnitTextColor(
                     selected.ally[position.key],
                   ),
                 }">
-                <option v-for="unit in sortedUnits" :key="unit.id" :value="unit.id" :style="{
-                  color: getUnitAttributeTextColor(unit),
-                  backgroundColor: '#1e293b',
-                }">
-                  {{ unit.name }}
-                </option>
-              </select>
+                  {{ getUnitName(selected.ally[position.key]) }}
+                </span>
+                <span class="shrink-0 rounded bg-slate-700 px-2 py-0.5 text-xs font-bold text-slate-200">
+                  変更
+                </span>
+              </button>
 
-              <p class="mt-2 text-sm text-slate-400">
-                選択中: {{ getUnitName(selected.ally[position.key]) }}
-              </p>
               <label class="mb-2 mt-4 block font-bold text-slate-200">
                 所持アイテム
               </label>
@@ -506,24 +566,21 @@ function getItemStatusDescription(
                 {{ position.label }}
               </label>
 
-              <select v-model="selected.enemy[position.key]"
-                @change="applyDefaultItemForSelectedUnit('enemy', position.key)"
-                class="w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2" :style="{
+              <button type="button"
+                class="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-left transition hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                @click="openUnitPicker('enemy', position.key)">
+                <span class="min-w-0 truncate font-bold" :style="{
                   color: getSelectedUnitTextColor(
                     selected.enemy[position.key],
                   ),
                 }">
-                <option v-for="unit in sortedUnits" :key="unit.id" :value="unit.id" :style="{
-                  color: getUnitAttributeTextColor(unit),
-                  backgroundColor: '#1e293b',
-                }">
-                  {{ unit.name }}
-                </option>
-              </select>
+                  {{ getUnitName(selected.enemy[position.key]) }}
+                </span>
+                <span class="shrink-0 rounded bg-slate-700 px-2 py-0.5 text-xs font-bold text-slate-200">
+                  変更
+                </span>
+              </button>
 
-              <p class="mt-2 text-sm text-slate-400">
-                選択中: {{ getUnitName(selected.enemy[position.key]) }}
-              </p>
               <label class="mb-2 mt-4 block font-bold text-slate-200">
                 所持アイテム
               </label>
@@ -638,5 +695,15 @@ function getItemStatusDescription(
         </button>
       </section>
     </div>
+
+    <UnitPickerModal
+      v-if="unitPickerTarget"
+      :units="sortedUnits"
+      :selected-unit-id="pickerSelectedUnitId"
+      :title="unitPickerTitle"
+      :attribute-colors="unitAttributeTextColors"
+      @select="handleUnitSelected"
+      @close="closeUnitPicker"
+    />
   </main>
 </template>
