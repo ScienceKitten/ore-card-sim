@@ -10,6 +10,7 @@ const props = defineProps<{
   units: UnitDefinition[];
   items: ItemDefinition[];
   initialSetup?: BattleSetup | null;
+  validationErrors: string[];
 }>();
 
 const emit = defineEmits<{
@@ -397,6 +398,18 @@ function getItemStatusDescription(
           味方チームと敵チームに、それぞれ3体のユニットを配置してください。
         </p>
       </header>
+
+      <div v-if="validationErrors.length > 0" role="alert"
+        class="mb-6 rounded-2xl border border-red-700 bg-red-950 p-4 text-red-100">
+        <p class="font-bold">
+          ゲームデータにエラーがあります。
+        </p>
+        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+          <li v-for="(error, index) in validationErrors" :key="`${index}-${error}`">
+            {{ error }}
+          </li>
+        </ul>
+      </div>
 
       <div class="grid grid-cols-2 gap-6">
         <section class="rounded-2xl border border-blue-800 bg-slate-900 p-5">

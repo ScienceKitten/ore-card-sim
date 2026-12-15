@@ -2700,7 +2700,7 @@ export const skills: Record<string, SkillDefinition> = {
         actions: [
           {
             type: "damage",
-            multiplier: 2.1,
+            multiplier: "2.1+(actorTeamAliveCount-1)*0.5",
           },
           {
             type: "remove_status_effect",

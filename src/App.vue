@@ -4,6 +4,7 @@ import UnitSelectScreen from './components/UnitSelectScreen.vue'
 import { units } from './data/units'
 import { skills } from './data/skills'
 import { createBattleState } from './game/createBattleState'
+import { validateGameData } from './game/validateGameData'
 import { getBattleUnitByInstanceId, getSpecialGaugeConsumption } from './game/battleQueries'
 import {
   continueSkillWithSelectedTarget,
@@ -40,6 +41,7 @@ type Screen = 'unit_select' | 'battle'
 const currentScreen = ref<Screen>('unit_select')
 const battleSetup = ref<BattleSetup | null>(null)
 const battleState = ref<BattleState | null>(null)
+const validationErrors = validateGameData(units, skills)
 
 
 let resolvingStartTurnEffects = false
@@ -479,7 +481,7 @@ function getStatusEffectColorClass(
 
 <template>
   <UnitSelectScreen v-if="currentScreen === 'unit_select'" :units="units" :items="items" :initial-setup="battleSetup"
-    @start-battle="handleStartBattle" />
+    :validation-errors="validationErrors" @start-battle="handleStartBattle" />
 
   <main v-else class="min-h-screen bg-slate-950 p-6 text-white">
     <div class="mx-auto max-w-6xl">
