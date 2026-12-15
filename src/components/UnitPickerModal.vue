@@ -9,11 +9,13 @@ const props = defineProps<{
   selectedUnitId: UnitId
   title: string
   attributeColors: Partial<Record<Attribute, string>>
+  selectedAttribute: Attribute | null
 }>()
 
 const emit = defineEmits<{
   select: [unitId: UnitId]
   close: []
+  'attribute-change': [attribute: Attribute | null]
 }>()
 
 const filterableAttributes: { key: Attribute; label: string }[] = [
@@ -24,7 +26,6 @@ const filterableAttributes: { key: Attribute; label: string }[] = [
 ]
 
 const query = ref('')
-const selectedAttribute = ref<Attribute | null>(null)
 const dialogRef = ref<HTMLElement | null>(null)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
@@ -43,7 +44,7 @@ function normalizeSearchText(value: string): string {
 
 const filteredUnits = computed<UnitDefinition[]>(() => {
   const normalizedQuery = normalizeSearchText(query.value)
-  const attribute = selectedAttribute.value
+  const attribute = props.selectedAttribute
 
   return props.units.filter((unit) => {
     if (attribute !== null && unit.attribute !== attribute) {
@@ -70,8 +71,10 @@ function getAttributeLabel(attribute: Attribute): string {
 }
 
 function toggleAttributeFilter(attribute: Attribute): void {
-  selectedAttribute.value =
-    selectedAttribute.value === attribute ? null : attribute
+  emit(
+    'attribute-change',
+    props.selectedAttribute === attribute ? null : attribute,
+  )
 }
 
 function selectUnit(unitId: UnitId): void {
@@ -128,7 +131,7 @@ onBeforeUnmount(() => {
         aria-modal="true"
         :aria-label="title"
         tabindex="-1"
-        class="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-slate-700 bg-slate-900 text-white shadow-2xl outline-none sm:max-h-[85dvh] sm:rounded-2xl lg:max-w-4xl"
+        class="flex h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-slate-700 bg-slate-900 text-white shadow-2xl outline-none sm:h-[85dvh] sm:rounded-2xl lg:max-w-4xl"
       >
         <header class="border-b border-slate-800 p-4 sm:p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">

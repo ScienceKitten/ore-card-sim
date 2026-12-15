@@ -168,6 +168,8 @@ const unitPickerTarget = ref<{
   position: Position
 } | null>(null)
 
+const unitPickerAttribute = ref<Attribute | null>(null)
+
 const unitPickerTitle = computed(() => {
   const target = unitPickerTarget.value
 
@@ -451,13 +453,13 @@ function getItemStatusDescription(
 </script>
 
 <template>
-  <main class="min-h-screen bg-slate-950 text-white p-4 sm:p-6">
+  <main class="min-h-screen bg-slate-950 text-white p-2 sm:p-6">
     <div class="mx-auto max-w-6xl">
-      <header class="mb-8">
-        <h1 class="text-3xl font-bold text-blue-400">
+      <header class="mb-4 sm:mb-8">
+        <h1 class="text-2xl font-bold text-blue-400 sm:text-3xl">
           ユニット選択
         </h1>
-        <p class="mt-2 text-slate-300">
+        <p class="mt-2 text-xs text-slate-300 sm:text-base">
           味方チームと敵チームに、それぞれ3体のユニットを配置してください。
         </p>
       </header>
@@ -474,21 +476,21 @@ function getItemStatusDescription(
         </ul>
       </div>
 
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section class="rounded-2xl border border-blue-800 bg-slate-900 p-5">
-          <h2 class="mb-4 text-2xl font-bold text-blue-300">
+      <div class="grid grid-cols-2 gap-2 sm:gap-6">
+        <section class="rounded-2xl border border-blue-800 bg-slate-900 p-2 sm:p-5">
+          <h2 class="mb-2 text-base font-bold text-blue-300 sm:mb-4 sm:text-2xl">
             味方チーム
           </h2>
 
-          <div class="space-y-4">
+          <div class="space-y-2 sm:space-y-4">
             <div v-for="position in positions" :key="position.key"
-              class="rounded-xl border border-slate-700 bg-slate-950 p-4">
-              <label class="mb-2 block font-bold text-slate-200">
+              class="rounded-xl border border-slate-700 bg-slate-950 p-2 sm:p-4">
+              <label class="mb-1 block text-xs font-bold text-slate-200 sm:mb-2 sm:text-base">
                 {{ position.label }}
               </label>
 
               <button type="button"
-                class="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-left transition hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                class="flex w-full items-center justify-between gap-1 rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-left text-xs transition hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:gap-3 sm:px-3 sm:py-2 sm:text-base"
                 @click="openUnitPicker('ally', position.key)">
                 <span class="min-w-0 truncate font-bold" :style="{
                   color: getSelectedUnitTextColor(
@@ -497,17 +499,17 @@ function getItemStatusDescription(
                 }">
                   {{ getUnitName(selected.ally[position.key]) }}
                 </span>
-                <span class="shrink-0 rounded bg-slate-700 px-2 py-0.5 text-xs font-bold text-slate-200">
+                <span class="shrink-0 rounded bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-200 sm:px-2 sm:text-xs">
                   変更
                 </span>
               </button>
 
-              <label class="mb-2 mt-4 block font-bold text-slate-200">
+              <label class="mb-1 mt-2 block text-xs font-bold text-slate-200 sm:mb-2 sm:mt-4 sm:text-base">
                 所持アイテム
               </label>
 
               <select v-model="selected.ally.items[position.key]"
-                class="w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-white">
+                class="w-full rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-xs text-white sm:px-3 sm:py-2 sm:text-sm">
                 <option :value="null">
                   アイテムなし
                 </option>
@@ -517,7 +519,7 @@ function getItemStatusDescription(
                 </option>
               </select>
 
-              <div v-if="getItemById(selected.ally.items[position.key])" class="mt-2 space-y-1 text-xs text-slate-400">
+              <div v-if="getItemById(selected.ally.items[position.key])" class="mt-1 space-y-1 text-[10px] text-slate-400 sm:mt-2 sm:text-xs">
                 <p v-if="
                   getItemStatDescription(
                     getItemById(
@@ -554,20 +556,20 @@ function getItemStatusDescription(
           </div>
         </section>
 
-        <section class="rounded-2xl border border-red-800 bg-slate-900 p-5">
-          <h2 class="mb-4 text-2xl font-bold text-red-300">
+        <section class="rounded-2xl border border-red-800 bg-slate-900 p-2 sm:p-5">
+          <h2 class="mb-2 text-base font-bold text-red-300 sm:mb-4 sm:text-2xl">
             敵チーム
           </h2>
 
-          <div class="space-y-4">
+          <div class="space-y-2 sm:space-y-4">
             <div v-for="position in positions" :key="position.key"
-              class="rounded-xl border border-slate-700 bg-slate-950 p-4">
-              <label class="mb-2 block font-bold text-slate-200">
+              class="rounded-xl border border-slate-700 bg-slate-950 p-2 sm:p-4">
+              <label class="mb-1 block text-xs font-bold text-slate-200 sm:mb-2 sm:text-base">
                 {{ position.label }}
               </label>
 
               <button type="button"
-                class="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-left transition hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                class="flex w-full items-center justify-between gap-1 rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-left text-xs transition hover:border-slate-500 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:gap-3 sm:px-3 sm:py-2 sm:text-base"
                 @click="openUnitPicker('enemy', position.key)">
                 <span class="min-w-0 truncate font-bold" :style="{
                   color: getSelectedUnitTextColor(
@@ -576,17 +578,17 @@ function getItemStatusDescription(
                 }">
                   {{ getUnitName(selected.enemy[position.key]) }}
                 </span>
-                <span class="shrink-0 rounded bg-slate-700 px-2 py-0.5 text-xs font-bold text-slate-200">
+                <span class="shrink-0 rounded bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-200 sm:px-2 sm:text-xs">
                   変更
                 </span>
               </button>
 
-              <label class="mb-2 mt-4 block font-bold text-slate-200">
+              <label class="mb-1 mt-2 block text-xs font-bold text-slate-200 sm:mb-2 sm:mt-4 sm:text-base">
                 所持アイテム
               </label>
 
               <select v-model="selected.enemy.items[position.key]"
-                class="w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-white">
+                class="w-full rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-xs text-white sm:px-3 sm:py-2 sm:text-sm">
                 <option :value="null">
                   アイテムなし
                 </option>
@@ -596,7 +598,7 @@ function getItemStatusDescription(
                 </option>
               </select>
 
-              <div v-if="getItemById(selected.enemy.items[position.key])" class="mt-2 space-y-1 text-xs text-slate-400">
+              <div v-if="getItemById(selected.enemy.items[position.key])" class="mt-1 space-y-1 text-[10px] text-slate-400 sm:mt-2 sm:text-xs">
                 <p v-if="
                   getItemStatDescription(
                     getItemById(
@@ -702,8 +704,10 @@ function getItemStatusDescription(
       :selected-unit-id="pickerSelectedUnitId"
       :title="unitPickerTitle"
       :attribute-colors="unitAttributeTextColors"
+      :selected-attribute="unitPickerAttribute"
       @select="handleUnitSelected"
       @close="closeUnitPicker"
+      @attribute-change="unitPickerAttribute = $event"
     />
   </main>
 </template>
