@@ -41,7 +41,18 @@ const sortedUnits = computed<UnitDefinition[]>(() => {
       attributeOrderIndex.get(unitB.attribute) ??
       Number.MAX_SAFE_INTEGER
 
-    return orderA - orderB
+    if (orderA !== orderB) {
+      return orderA - orderB
+    }
+
+    const reelCountDifference =
+      unitB.reels.length - unitA.reels.length
+
+    if (reelCountDifference !== 0) {
+      return reelCountDifference
+    }
+
+    return unitB.speed - unitA.speed
   })
 })
 
@@ -637,35 +648,7 @@ function getItemStatusDescription(
       </div>
 
       <section class="mt-6 rounded-2xl border border-slate-700 bg-slate-900 p-5">
-        <h2 class="mb-3 text-xl font-bold">
-          選択内容
-        </h2>
-
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
-            <h3 class="font-bold text-blue-300">
-              味方
-            </h3>
-            <ul class="mt-2 space-y-1 text-slate-300">
-              <li>リーダー: {{ getUnitName(selected.ally.leader) }}</li>
-              <li>左: {{ getUnitName(selected.ally.left) }}</li>
-              <li>右: {{ getUnitName(selected.ally.right) }}</li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 class="font-bold text-red-300">
-              敵
-            </h3>
-            <ul class="mt-2 space-y-1 text-slate-300">
-              <li>リーダー: {{ getUnitName(selected.enemy.leader) }}</li>
-              <li>左: {{ getUnitName(selected.enemy.left) }}</li>
-              <li>右: {{ getUnitName(selected.enemy.right) }}</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="mt-6 flex items-center justify-between gap-4 rounded-xl border border-slate-700 bg-slate-950 p-4">
+        <div class="flex items-center justify-between gap-4 rounded-xl border border-slate-700 bg-slate-950 p-4">
           <div class="text-left">
             <p class="font-bold text-slate-100">
               リール確率の偏りを反映する
