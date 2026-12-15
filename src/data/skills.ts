@@ -1518,6 +1518,11 @@ export const skills: Record<string, SkillDefinition> = {
             type: "remove_status_effect",
             categories: ["harmful"],
           },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "immunity",
+            duration: 3,
+          },
         ],
       },
     ],

@@ -397,7 +397,8 @@ function applyPoisonLikeHealing(
 }
 
 function decrementStatusDurations(state: BattleState, unit: BattleUnit): void {
-  const expiredNames: string[] = [];
+  const removedNames: string[] = [];
+  const hasImmunity = hasStatusEffect(unit, "immunity");
 
   let curseExpired = false;
 
@@ -410,6 +411,21 @@ function decrementStatusDurations(state: BattleState, unit: BattleUnit): void {
   }
 
   unit.statusEffects = unit.statusEffects.filter((statusEffect) => {
+    /**
+     * 免疫所持者は、継続ターンを減らすこのタイミングで、
+     * harmfulかつ呪い以外の状態異常を残りターンに関わらず削除する。
+     * 毒・猛毒のダメージはこの処理より前に適用済み。
+     */
+    if (
+      hasImmunity &&
+      statusEffect.id !== "curse" &&
+      getAppliedStatusEffectCategory(statusEffect) === "harmful"
+    ) {
+      removedNames.push(getStatusEffectName(statusEffect.id));
+
+      return false;
+    }
+
     if (statusEffect.remainingTurns > 0) {
       return true;
     }
@@ -419,13 +435,13 @@ function decrementStatusDurations(state: BattleState, unit: BattleUnit): void {
      * 通常の解除ログには含めない。
      */
     if (statusEffect.id !== "curse") {
-      expiredNames.push(getStatusEffectName(statusEffect.id));
+      removedNames.push(getStatusEffectName(statusEffect.id));
     }
 
     return false;
   });
 
-  for (const name of expiredNames) {
+  for (const name of removedNames) {
     state.logs.unshift(`${unit.definition.name} の${name}が解けた。`);
   }
 

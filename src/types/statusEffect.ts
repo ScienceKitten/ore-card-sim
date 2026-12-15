@@ -25,6 +25,7 @@ export type StatusEffectId =
   | "defense_change"
   | "trance"
   | "instant_death_immunity"
+  | "immunity"
   | "cover"
   | "command_change";
 

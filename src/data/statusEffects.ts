@@ -146,6 +146,12 @@ export const statusEffectDefinitions: Record<
     category: "benefit",
     defaultDuration: 99,
   },
+  immunity: {
+    id: "immunity",
+    name: "免疫",
+    category: "benefit",
+    defaultDuration: 99,
+  },
   cover: {
     id: "cover",
     name: "かばう",
