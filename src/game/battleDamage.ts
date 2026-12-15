@@ -239,18 +239,22 @@ function propagateDamageChain(
 export function createDamageResolutionState(
   state: BattleState,
 ): DamageResolutionState {
+  const initiallyAliveUnits = getAllBattleUnits(state).filter((unit) => {
+    return unit.currentHp > 0;
+  });
+
   const initiallyAliveUnitInstanceIds = new Set(
-    getAllBattleUnits(state)
-      .filter((unit) => {
-        return unit.currentHp > 0;
-      })
-      .map((unit) => {
-        return unit.instanceId;
-      }),
+    initiallyAliveUnits.map((unit) => {
+      return unit.instanceId;
+    }),
   );
 
   return {
     initiallyAliveUnitInstanceIds,
+    initiallyAliveUnitCounts: {
+      ally: initiallyAliveUnits.filter((unit) => unit.side === "ally").length,
+      enemy: initiallyAliveUnits.filter((unit) => unit.side === "enemy").length,
+    },
     pendingDefeatUnitInstanceIds: new Set<string>(),
     defeatGaugeAwardedUnitInstanceIds: new Set<string>(),
   };

@@ -8,6 +8,11 @@ import {
 import { randomVariance } from "../utils/random";
 import type { EffectOrigin } from "../types/effectExecution";
 import { getDefenseDamageMultiplier, getEffectiveAttack } from "./statChanges";
+import {
+  createDamageFormulaVariables,
+  evaluateDamageMultiplier,
+} from "./damageFormula";
+import type { TeamAliveCounts } from "./damageFormula";
 
 const DAMAGE_MIN = 1;
 const DAMAGE_MAX = 999;
@@ -18,6 +23,12 @@ export interface DamageCalculationInput {
   skill: SkillDefinition;
   action: DamageAction;
   origin: EffectOrigin;
+
+  /**
+   * 処理解決開始時点のチーム別生存数。
+   * multiplier式のチーム残存数変数に使う。
+   */
+  aliveUnitCounts: TeamAliveCounts;
 }
 
 export interface DamageCalculationResult {
@@ -44,6 +55,12 @@ export interface DamageCalculationResult {
    * アンデッドに対する技カテゴリ補正。
    */
   undeadCategoryMultiplier: number;
+
+  /**
+   * multiplier式の評価に失敗した場合のエラー内容。
+   * 失敗時はmultiplierを0として計算する。
+   */
+  multiplierFormulaError: string | null;
 }
 
 /**
@@ -90,7 +107,9 @@ export function calculateDamage(
 ): DamageCalculationResult {
   const variance = input.action.variance ?? 0.05;
 
-  const multiplier = input.action.multiplier;
+  const multiplierResult = calculateActionMultiplier(input);
+
+  const multiplier = multiplierResult.value;
 
   const attackValue = getEffectiveAttack(input.attacker);
 
@@ -140,7 +159,31 @@ export function calculateDamage(
     finalMultiplier,
     skillAttributes: input.skill.attributes,
     defenderAttribute: input.defender.definition.attribute,
+    multiplierFormulaError: multiplierResult.error,
   };
+}
+
+function calculateActionMultiplier(input: DamageCalculationInput): {
+  value: number;
+  error: string | null;
+} {
+  try {
+    const variables = createDamageFormulaVariables(
+      input.attacker,
+      input.defender,
+      input.aliveUnitCounts,
+    );
+
+    return {
+      value: evaluateDamageMultiplier(input.action.multiplier, variables),
+      error: null,
+    };
+  } catch (error) {
+    return {
+      value: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
 }
 
 export function getAttributeEffectivenessText(

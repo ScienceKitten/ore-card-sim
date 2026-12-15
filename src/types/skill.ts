@@ -92,8 +92,11 @@ export interface DamageAction {
   /**
    * 使用者の攻撃力に対する倍率。
    * 例: 1.0なら攻撃力等倍、1.5なら1.5倍。
+   *
+   * 文字列の場合は計算式として扱う。
+   * 例: "1+max(actorSpeed-targetSpeed,0)*0.03"
    */
-  multiplier: number;
+  multiplier: number | string;
 
   /**
    * 発生確率。

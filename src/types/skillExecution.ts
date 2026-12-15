@@ -1,3 +1,5 @@
+import type { TeamSide } from "./common";
+
 /**
  * 技がどの経路から発動したか。
  */
@@ -80,6 +82,14 @@ export interface DamageResolutionState {
    * 残りヒットを受けられる。
    */
   initiallyAliveUnitInstanceIds: Set<string>;
+
+  /**
+   * この処理解決単位が開始した時点の、
+   * チームごとの生存ユニット数。
+   *
+   * 技中に召喚や死亡が発生しても更新しない。
+   */
+  initiallyAliveUnitCounts: Record<TeamSide, number>;
 
   /**
    * HPが0になり、処理終了時に死亡確定するユニット。

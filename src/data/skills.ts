@@ -1479,6 +1479,49 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+  destroy_everyone: {
+    id: "destroy_everyone",
+    name: "俺が全員ぶっ倒す！！",
+    attributes: ["wind"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: "1+max(actorSpeed-targetSpeed,0)*0.03",
+          },
+        ],
+      },
+    ],
+  },
+  ultra_gale_edge: {
+    id: "ultra_gale_edge",
+    name: "究極烈風刃",
+    attributes: ["wind"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 4.5,
+          },
+        ],
+      },
+      {
+        target: { type: "self" },
+        actions: [
+          {
+            type: "remove_status_effect",
+            categories: ["harmful"],
+          },
+        ],
+      },
+    ],
+  },
   stone_cut_sheathed: {
     id: "stone_cut_sheathed",
     name: "石切・納刀",

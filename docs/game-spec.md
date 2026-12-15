@@ -326,7 +326,7 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 
 ```text
 攻撃者の実効攻撃力（getEffectiveAttack）
-× 実行効果の multiplier
+× 実行効果の multiplier（数値または式）
 × 属性倍率
 × アンデッド種族カテゴリ補正
 × 防御変化倍率（防御側の全防御変化の積）
@@ -354,6 +354,53 @@ Vue 3、TypeScript、Vite、Tailwind CSSを用いて、3対3のユニット戦�
 - `origin.type === "skill"` のダメージだけに適用する。カウンター、毒、猛毒、凍傷、ダメージチェーンなど直接効果には適用しない。
 
 ドレインは `damage` の任意パラメータ `drainMultiplier` で表現する。未定義または0以下なら通常のダメージのみ。0より大きい場合、**アンデッド以外の対象**への合計計算ダメージ × `drainMultiplier`（切り捨て、最低1）を使用者が回復する。回復は共通回復処理を通る。対象がアンデッドの場合、その対象の計算ダメージは吸収量に含めない。
+
+### 倍率式
+
+`damage.multiplier` は数値または文字列で指定する。文字列の場合だけ計算式として評価する。
+
+使用できる要素:
+
+- 四則演算 `+` `-` `*` `/`
+- 単項 `+` / `-`
+- 括弧 `(` `)`
+- 小数
+- `max(式, 式, ...)` / `min(式, 式, ...)`。引数は1個以上。引数には式も書ける。
+- 半角スペースは無視する。
+
+使用できる変数:
+
+| 変数名 | 内容 |
+| --- | --- |
+| `actorMaxHp` | 発動者の現在の最大HP |
+| `actorHp` | 発動者の現在HP |
+| `actorAttack` | 発動者の実効攻撃力 |
+| `actorSpeed` | 発動者の実効素早さ |
+| `actorTeamAliveCount` | 発動者チームの残存ユニット数 |
+| `targetMaxHp` | 対象の現在の最大HP |
+| `targetHp` | 対象の現在HP |
+| `targetAttack` | 対象の実効攻撃力 |
+| `targetSpeed` | 対象の実効素早さ |
+| `targetTeamAliveCount` | 対象チームの残存ユニット数 |
+| `enemyTeamAliveCount` | 発動者から見た相手チームの残存ユニット数 |
+
+- `actorAttack` は基礎ダメージ計算で使う攻撃力と同じ値。式で `actorAttack` を掛けると攻撃力が二重に反映されるため、データ作成時は注意する。
+- 式はダメージ対象ごとに評価する。
+- `actorAttack` / `actorSpeed` / `targetAttack` / `targetSpeed` は、攻撃変化・素早さ変化を反映した実効値。
+- HP・最大HPは計算時点の値を使う。`heal` の `increaseMaxHp` による最大HP増加も反映する。
+- チーム残存ユニット数は**処理解決単位（技またはカウンター）の開始時点で固定**する。技中の召喚や、同一技内で先にHP0になった対象によって変化しない。
+- `target` は実際の効果対象。混乱・洗脳などで対象が変わった場合も、実際に効果を受けるユニットを参照する。
+- 式の評価に失敗した場合（構文エラー、未定義変数、0除算、非有限の結果、`max()` / `min()` の引数なしなど）は、そのダメージの倍率を0として処理し、ログを出す。
+- ダメージ最低1のクランプは従来どおり最終計算後に適用する。そのため倍率0でもダメージは1になる。
+- 数値指定は従来どおりそのまま倍率として扱う。
+
+例:
+
+```ts
+multiplier: "1+max(actorSpeed-targetSpeed,0)*0.03"
+multiplier: "1+(targetHp/targetMaxHp)*0.2"
+```
+
 
 ## 2.8 属性相性
 
@@ -1281,7 +1328,7 @@ webgame-ts/
 
 ### `DamageResolutionState`
 
-処理解決開始時生存集合、死亡保留集合（`pendingDefeatUnitInstanceIds`）、撃破ゲージ付与済み集合。
+処理解決開始時生存集合、チーム別の開始時生存数（`initiallyAliveUnitCounts`）、死亡保留集合（`pendingDefeatUnitInstanceIds`）、撃破ゲージ付与済み集合。
 
 ## 主要関数
 
@@ -1323,7 +1370,7 @@ webgame-ts/
 
 ### `calculateDamage()`
 
-技ダメージ値を計算する。
+技ダメージ値を計算する。`multiplier` が文字列の場合は倍率式を評価し、失敗時は倍率0として計算する。
 
 ### `calculateDefenseChangeMultiplier()` / `getDefenseDamageMultiplier()`
 
@@ -1450,3 +1497,4 @@ HP適用、ゲージ、チャージ解除、死亡保留、ダメージチェー
 - 洗脳（`brainwash`）が追加され、対象反転、行動優先、行動済み解除、洗脳者による再付与禁止を実装した。
 - `follower_enemies` / `follower_allies` が追加され、リーダー以外の各位置を1回ずつ対象にできるようになった。混乱・洗脳では敵味方を反転する。
 - 実行効果 `drain` を `damage` の任意パラメータ `drainMultiplier` に統合した。0より大きい場合に回復し、アンデッド対象の計算ダメージは吸収量に含めない。
+- `damage.multiplier` に文字列の倍率式を指定できるようにした。変数は発動者・対象のHP/最大HP/実効攻撃力/実効素早さ、および処理解決単位開始時点のチーム残存数。式の評価失敗時は倍率0で続行しログを出す。

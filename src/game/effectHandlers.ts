@@ -208,7 +208,14 @@ function applyDamage(
       skill: context.skill,
       action,
       origin: context.origin,
+      aliveUnitCounts: context.damageResolution.initiallyAliveUnitCounts,
     });
+
+    if (calculation.multiplierFormulaError) {
+      context.state.logs.unshift(
+        `${target.definition.name} への「${context.skill.name}」のダメージ計算式が不正なため、ダメージ倍率を0にして処理した。(${calculation.multiplierFormulaError})`,
+      );
+    }
 
     /**
      * HP減少とダメージ副作用を

@@ -1,5 +1,6 @@
 import type { UnitDefinition } from "../types/unit";
 import type { EffectAction, SkillDefinition } from "../types/skill";
+import { validateDamageMultiplierFormula } from "./damageFormula";
 
 export function validateGameData(
   units: UnitDefinition[],
@@ -70,6 +71,46 @@ function validateEffectActions(
     const currentPath = `${actionPath}[${actionIndex}]`;
 
     switch (action.type) {
+      case "damage": {
+        if (typeof action.multiplier === "string") {
+          const error = validateDamageMultiplierFormula(action.multiplier);
+
+          if (error) {
+            errors.push(
+              `${skill.name} のエフェクト${effectIndex + 1}、${currentPath}のmultiplier式が不正です: ${error}`,
+            );
+          }
+        }
+
+        break;
+      }
+
+      case "apply_status_effect": {
+        const params = action.params;
+
+        if (params?.type === "counter") {
+          validateEffectActions(
+            params.counterActionsToAttacker,
+            skill,
+            effectIndex,
+            unitIds,
+            errors,
+            `${currentPath}.params.counterActionsToAttacker`,
+          );
+
+          validateEffectActions(
+            params.counterActionsToSelf,
+            skill,
+            effectIndex,
+            unitIds,
+            errors,
+            `${currentPath}.params.counterActionsToSelf`,
+          );
+        }
+
+        break;
+      }
+
       case "summon": {
         if (!unitIds.has(action.unitId)) {
           errors.push(
