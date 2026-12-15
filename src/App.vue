@@ -483,75 +483,71 @@ function getStatusEffectColorClass(
   <UnitSelectScreen v-if="currentScreen === 'unit_select'" :units="units" :items="items" :initial-setup="battleSetup"
     :validation-errors="validationErrors" @start-battle="handleStartBattle" />
 
-  <main v-else class="min-h-screen bg-slate-950 p-6 text-white">
+  <main v-else class="min-h-screen bg-slate-950 p-2 text-white sm:p-6">
     <div class="mx-auto max-w-6xl">
-      <header class="mb-6">
-        <h1 class="text-3xl font-bold text-red-400">
+      <header class="mb-3 sm:mb-6">
+        <h1 class="text-xl font-bold text-red-400 sm:text-3xl">
           戦闘画面
         </h1>
 
-        <p class="mt-2 text-slate-300">
+        <p class="mt-1 text-[10px] text-slate-300 sm:mt-2 sm:text-base">
           選択されたユニットから戦闘状態を作成しました。
         </p>
       </header>
 
 
-      <section v-if="battleState" class="grid grid-cols-2 gap-6">
+      <section v-if="battleState" class="grid grid-cols-2 gap-1.5 sm:gap-6">
 
         <!-- 味方チーム -->
-        <div class="rounded-2xl border border-blue-800 bg-slate-900 p-5">
-          <div class="mb-4 flex items-center justify-between gap-4">
-            <h2 class="text-2xl font-bold text-blue-300">
+        <div class="rounded-2xl border border-blue-800 bg-slate-900 p-2 sm:p-5">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:gap-4">
+            <h2 class="text-sm font-bold text-blue-300 sm:text-2xl">
               味方チーム
             </h2>
 
-            <div class="rounded-lg bg-blue-950 px-3 py-1 text-sm text-blue-200">
+            <div class="rounded-lg bg-blue-950 px-1 py-0.5 text-[9px] leading-tight text-blue-200 sm:px-3 sm:py-1 sm:text-sm">
               必殺技ゲージ: {{ battleState.allyTeam.specialGauge }} / 10
             </div>
           </div>
 
           <div v-if="battleState.allyTeam.teamBonuses?.length > 0"
-            class="mb-4 rounded-xl border border-blue-700 bg-blue-950 p-3 text-sm text-blue-100">
+            class="mb-2 rounded-xl border border-blue-700 bg-blue-950 p-1.5 text-[9px] sm:mb-4 sm:p-3 sm:text-sm text-blue-100">
             <p class="font-bold">
               発動中のチームボーナス
             </p>
 
-            <ul class="mt-1 list-disc pl-5">
+            <ul class="mt-0.5 list-disc pl-3 sm:mt-1 sm:pl-5">
               <li v-for="bonus in battleState.allyTeam.teamBonuses" :key="`${bonus.kind}-${bonus.key}`">
                 {{ formatTeamBonusDisplay(bonus) }}
               </li>
             </ul>
           </div>
 
-          <div class="space-y-3">
+          <div class="space-y-1.5 sm:space-y-3">
             <div v-for="unit in battleState.allyTeam.units" :key="unit.instanceId"
-              class="rounded-xl border border-slate-700 bg-slate-950 p-4" :class="{
+              class="rounded-xl border border-slate-700 bg-slate-950 p-1.5 sm:p-4" :class="{
                 'border-yellow-400 ring-2 ring-yellow-400':
                   unit.instanceId === battleState.activeUnitInstanceId,
                 'opacity-50':
                   unit.currentHp <= 0,
               }">
-              <div class="flex items-start justify-between gap-4">
+              <div class="flex items-start justify-between gap-1 sm:gap-4">
                 <div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-lg font-bold">
+                  <div class="flex flex-wrap items-center gap-1 sm:gap-2">
+                    <h3 class="text-xs leading-tight font-bold sm:text-lg">
                       {{ unit.definition.name }}
                     </h3>
 
                     <span v-if="hasActed(unit.instanceId)"
-                      class="rounded bg-slate-700 px-2 py-0.5 text-xs font-bold text-slate-300">
+                      class="rounded bg-slate-700 px-1 py-0 text-[8px] font-bold text-slate-300 sm:px-2 sm:py-0.5 sm:text-xs">
                       行動済み
                     </span>
                   </div>
 
-                  <p class="text-sm text-slate-400">
-                    {{ unit.instanceId }}
-                  </p>
-
-                  <div v-if="unit.statusEffects.length > 0" class="mt-2 flex flex-wrap gap-2">
+                  <div v-if="unit.statusEffects.length > 0" class="mt-1 flex flex-wrap gap-1 sm:mt-2 sm:gap-2">
                     <span v-for="(statusEffect, statusIndex) in unit.statusEffects"
                       :key="`${statusEffect.id}-${statusEffect.sourceSkillId}-${statusIndex}`"
-                      class="rounded-full px-2 py-0.5 text-xs font-bold"
+                      class="rounded-full px-1 py-0 text-[8px] font-bold sm:px-2 sm:py-0.5 sm:text-xs"
                       :class="getStatusEffectColorClass(statusEffect.category)">
                       {{ getStatusEffectName(statusEffect.id)
                       }}{{ getStatusEffectValueText(statusEffect)
@@ -563,12 +559,12 @@ function getStatusEffectColorClass(
                 </div>
 
                 <span v-if="unit.instanceId === battleState.activeUnitInstanceId"
-                  class="rounded bg-yellow-500 px-2 py-1 text-xs font-bold text-slate-950">
+                  class="rounded bg-yellow-500 px-1 py-0.5 text-[8px] font-bold text-slate-950 sm:px-2 sm:py-1 sm:text-xs">
                   行動中
                 </span>
               </div>
 
-              <div class="mt-3 space-y-1 text-slate-300">
+              <div class="mt-1.5 space-y-0.5 text-[10px] leading-tight text-slate-300 sm:mt-3 sm:space-y-1 sm:text-base">
                 <p>
                   配置: {{ unit.position }}
                 </p>
@@ -579,12 +575,12 @@ function getStatusEffectColorClass(
 
                 <p>
                   攻撃: {{ getEffectiveAttack(unit) }}
-                  <span v-if="getEffectiveAttack(unit) !== unit.attack" class="text-xs text-slate-500">
+                  <span v-if="getEffectiveAttack(unit) !== unit.attack" class="text-[8px] text-slate-500 sm:text-xs">
                     （基準 {{ unit.attack }}）
                   </span>
                   /
                   素早さ: {{ getEffectiveSpeed(unit) }}
-                  <span v-if="getEffectiveSpeed(unit) !== unit.speed" class="text-xs text-slate-500">
+                  <span v-if="getEffectiveSpeed(unit) !== unit.speed" class="text-[8px] text-slate-500 sm:text-xs">
                     （基準 {{ unit.speed }}）
                   </span>
                 </p>
@@ -604,59 +600,55 @@ function getStatusEffectColorClass(
         </div>
 
         <!-- 敵チーム -->
-        <div class="rounded-2xl border border-red-800 bg-slate-900 p-5">
-          <div class="mb-4 flex items-center justify-between gap-4">
-            <h2 class="text-2xl font-bold text-red-300">
+        <div class="rounded-2xl border border-red-800 bg-slate-900 p-2 sm:p-5">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:gap-4">
+            <h2 class="text-sm font-bold text-red-300 sm:text-2xl">
               敵チーム
             </h2>
 
-            <div class="rounded-lg bg-red-950 px-3 py-1 text-sm text-red-200">
+            <div class="rounded-lg bg-red-950 px-1 py-0.5 text-[9px] leading-tight text-red-200 sm:px-3 sm:py-1 sm:text-sm">
               必殺技ゲージ: {{ battleState.enemyTeam.specialGauge }} / 10
             </div>
           </div>
 
           <div v-if="battleState.enemyTeam.teamBonuses?.length > 0"
-            class="mb-4 rounded-xl border border-red-700 bg-red-950 p-3 text-sm text-red-100">
+            class="mb-2 rounded-xl border border-red-700 bg-red-950 p-1.5 text-[9px] sm:mb-4 sm:p-3 sm:text-sm text-red-100">
             <p class="font-bold">
               発動中のチームボーナス
             </p>
 
-            <ul class="mt-1 list-disc pl-5">
+            <ul class="mt-0.5 list-disc pl-3 sm:mt-1 sm:pl-5">
               <li v-for="bonus in battleState.enemyTeam.teamBonuses" :key="`${bonus.kind}-${bonus.key}`">
                 {{ formatTeamBonusDisplay(bonus) }}
               </li>
             </ul>
           </div>
 
-          <div class="space-y-3">
+          <div class="space-y-1.5 sm:space-y-3">
             <div v-for="unit in battleState.enemyTeam.units" :key="unit.instanceId"
-              class="rounded-xl border border-slate-700 bg-slate-950 p-4" :class="{
+              class="rounded-xl border border-slate-700 bg-slate-950 p-1.5 sm:p-4" :class="{
                 'border-yellow-400 ring-2 ring-yellow-400':
                   unit.instanceId === battleState.activeUnitInstanceId,
                 'opacity-50':
                   unit.currentHp <= 0,
               }">
-              <div class="flex items-start justify-between gap-4">
+              <div class="flex items-start justify-between gap-1 sm:gap-4">
                 <div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-lg font-bold">
+                  <div class="flex flex-wrap items-center gap-1 sm:gap-2">
+                    <h3 class="text-xs leading-tight font-bold sm:text-lg">
                       {{ unit.definition.name }}
                     </h3>
 
                     <span v-if="hasActed(unit.instanceId)"
-                      class="rounded bg-slate-700 px-2 py-0.5 text-xs font-bold text-slate-300">
+                      class="rounded bg-slate-700 px-1 py-0 text-[8px] font-bold text-slate-300 sm:px-2 sm:py-0.5 sm:text-xs">
                       行動済み
                     </span>
                   </div>
 
-                  <p class="text-sm text-slate-400">
-                    {{ unit.instanceId }}
-                  </p>
-
-                  <div v-if="unit.statusEffects.length > 0" class="mt-2 flex flex-wrap gap-2">
+                  <div v-if="unit.statusEffects.length > 0" class="mt-1 flex flex-wrap gap-1 sm:mt-2 sm:gap-2">
                     <span v-for="(statusEffect, statusIndex) in unit.statusEffects"
                       :key="`${statusEffect.id}-${statusEffect.sourceSkillId}-${statusIndex}`"
-                      class="rounded-full px-2 py-0.5 text-xs font-bold"
+                      class="rounded-full px-1 py-0 text-[8px] font-bold sm:px-2 sm:py-0.5 sm:text-xs"
                       :class="getStatusEffectColorClass(statusEffect.category)">
                       {{ getStatusEffectName(statusEffect.id)
                       }}{{ getStatusEffectValueText(statusEffect)
@@ -668,12 +660,12 @@ function getStatusEffectColorClass(
                 </div>
 
                 <span v-if="unit.instanceId === battleState.activeUnitInstanceId"
-                  class="rounded bg-yellow-500 px-2 py-1 text-xs font-bold text-slate-950">
+                  class="rounded bg-yellow-500 px-1 py-0.5 text-[8px] font-bold text-slate-950 sm:px-2 sm:py-1 sm:text-xs">
                   行動中
                 </span>
               </div>
 
-              <div class="mt-3 space-y-1 text-slate-300">
+              <div class="mt-1.5 space-y-0.5 text-[10px] leading-tight text-slate-300 sm:mt-3 sm:space-y-1 sm:text-base">
                 <p>
                   配置: {{ unit.position }}
                 </p>
@@ -684,12 +676,12 @@ function getStatusEffectColorClass(
 
                 <p>
                   攻撃: {{ getEffectiveAttack(unit) }}
-                  <span v-if="getEffectiveAttack(unit) !== unit.attack" class="text-xs text-slate-500">
+                  <span v-if="getEffectiveAttack(unit) !== unit.attack" class="text-[8px] text-slate-500 sm:text-xs">
                     （基準 {{ unit.attack }}）
                   </span>
                   /
                   素早さ: {{ getEffectiveSpeed(unit) }}
-                  <span v-if="getEffectiveSpeed(unit) !== unit.speed" class="text-xs text-slate-500">
+                  <span v-if="getEffectiveSpeed(unit) !== unit.speed" class="text-[8px] text-slate-500 sm:text-xs">
                     （基準 {{ unit.speed }}）
                   </span>
                 </p>
@@ -709,75 +701,75 @@ function getStatusEffectColorClass(
         </div>
 
         <!-- ターン情報 -->
-        <section class="col-span-2 rounded-2xl border border-slate-700 bg-slate-900 p-5">
-          <h2 class="mb-3 text-xl font-bold">
+        <section class="col-span-2 rounded-2xl border border-slate-700 bg-slate-900 p-2 sm:p-5">
+          <h2 class="mb-1.5 text-sm font-bold sm:mb-3 sm:text-xl">
             ターン情報
           </h2>
 
-          <p class="text-slate-300">
+          <p class="text-[10px] text-slate-300 sm:text-base">
             現在ターン: {{ battleState.turn }}
           </p>
 
-          <p class="mt-2 text-slate-300">
+          <p class="mt-1 text-[10px] text-slate-300 sm:mt-2 sm:text-base">
             現在の行動ユニット:
             <span class="font-bold text-yellow-300">
-              {{ battleState.activeUnitInstanceId ?? 'なし' }}
+              {{ activeUnit?.definition.name ?? 'なし' }}
             </span>
           </p>
 
-          <p v-if="activeUnit" class="mt-2 text-slate-300">
+          <p v-if="activeUnit" class="mt-1 text-[10px] text-slate-300 sm:mt-2 sm:text-base">
             必殺技:
             <span class="font-bold text-purple-300">
               {{ activeUnitSpecialSkill?.name ?? '未定義' }}
             </span>
 
-            <span class="ml-2 text-sm text-slate-400">
+            <span class="ml-1 text-[8px] text-slate-400 sm:ml-2 sm:text-sm">
               消費 {{ activeUnitSpecialGaugeConsumption }}
             </span>
 
           </p>
 
           <p v-if="activeUnit && !activeUnitCanAct"
-            class="mt-3 rounded-xl border border-purple-600 bg-purple-950 p-3 font-bold text-purple-100">
+            class="mt-2 rounded-xl border border-purple-600 bg-purple-950 p-1.5 text-[10px] font-bold text-purple-100 sm:mt-3 sm:p-3 sm:text-base">
             {{ activeUnit.definition.name }} は状態異常により行動できません。
           </p>
 
           <!-- 現在リール表示 -->
-          <div v-if="reelDisplayUnit" class="mt-6 rounded-xl border border-slate-700 bg-slate-950 p-4">
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div v-if="reelDisplayUnit" class="mt-2 rounded-xl border border-slate-700 bg-slate-950 p-1.5 sm:mt-6 sm:p-4">
+            <div class="mb-1.5 flex flex-wrap items-center justify-between gap-1 sm:mb-3 sm:gap-3">
               <div>
-                <div class="flex flex-wrap items-center gap-3">
-                  <h3 class="text-lg font-bold text-slate-100">
+                <div class="flex flex-wrap items-center gap-1 sm:gap-3">
+                  <h3 class="text-xs font-bold text-slate-100 sm:text-lg">
                     現在の技リール
                   </h3>
 
                   <span v-if="battleState.reelProbabilityBiasEnabled"
-                    class="rounded-full border border-cyan-700 bg-cyan-950 px-3 py-1 text-xs font-bold text-cyan-200">
+                    class="rounded-full border border-cyan-700 bg-cyan-950 px-1 py-0.5 text-[8px] font-bold text-cyan-200 sm:px-3 sm:py-1 sm:text-xs">
                     リール確率の偏りが反映されています。
                   </span>
                 </div>
 
-                <p class="mt-1 text-sm text-slate-400">
+                <p class="mt-0.5 text-[9px] text-slate-400 sm:mt-1 sm:text-sm">
                   {{ reelDisplayUnit.definition.name }} /
                   {{ reelDisplayReelIndex + 1 }} 番目のリール
                 </p>
               </div>
 
-              <div v-if="highlightedRoll" class="rounded-lg bg-yellow-500 px-3 py-1 text-sm font-bold text-slate-950">
+              <div v-if="highlightedRoll" class="rounded-lg bg-yellow-500 px-1.5 py-0.5 text-[9px] font-bold text-slate-950 sm:px-3 sm:py-1 sm:text-sm">
                 技が選ばれました
               </div>
             </div>
 
 
             <div class="overflow-x-auto">
-              <div class="grid min-w-180 grid-cols-6 gap-3">
+              <div class="grid min-w-120 grid-cols-6 gap-1 sm:min-w-180 sm:gap-3">
                 <div v-for="reelSkill in reelDisplaySkills" :key="`${reelSkill.slotNumber}-${reelSkill.skillId}`"
-                  class="relative flex min-h-20 items-center justify-center rounded-xl border p-3 text-center text-sm font-bold transition-all duration-300"
+                  class="relative flex min-h-12 items-center justify-center rounded-xl border p-1 text-center text-[9px] font-bold transition-all duration-300 sm:min-h-20 sm:p-3 sm:text-sm"
                   :class="getReelSkillClass(reelSkill)">
                   {{ reelSkill.skillName }}
 
                   <span v-if="reelSkill.isSealed"
-                    class="absolute right-1 top-1 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    class="absolute right-1 top-1 rounded bg-red-600 px-1 py-0.5 text-[8px] font-bold text-white sm:px-1.5 sm:text-[10px]">
                     封印
                   </span>
                 </div>
@@ -788,21 +780,21 @@ function getStatusEffectColorClass(
 
           <!-- 対象選択UI -->
           <div v-if="battleState.pendingTargetSelection"
-            class="mt-6 rounded-xl border border-yellow-500 bg-yellow-950 p-4">
-            <h3 class="text-lg font-bold text-yellow-200">
+            class="mt-2 rounded-xl border border-yellow-500 bg-yellow-950 p-1.5 sm:mt-6 sm:p-4">
+            <h3 class="text-xs font-bold text-yellow-200 sm:text-lg">
               対象を選択してください
             </h3>
 
-            <p class="mt-1 text-sm text-yellow-100">
+            <p class="mt-0.5 text-[9px] text-yellow-100 sm:mt-1 sm:text-sm">
               使用技: {{ battleState.pendingTargetSelection.skill.name }}
             </p>
 
-            <div class="mt-4 flex flex-wrap gap-3">
+            <div class="mt-1.5 flex flex-wrap gap-1 sm:mt-4 sm:gap-3">
               <button v-for="target in selectableTargetUnits" :key="target.instanceId"
-                class="rounded-xl bg-yellow-500 px-4 py-3 font-bold text-slate-950 hover:bg-yellow-400"
+                class="rounded-xl bg-yellow-500 px-1.5 py-1 text-[9px] font-bold text-slate-950 hover:bg-yellow-400 sm:px-4 sm:py-3 sm:text-base"
                 @click="selectTarget(target.instanceId)">
                 {{ target.definition.name }}
-                <span class="ml-1 text-xs">
+                <span class="ml-1 text-[8px] sm:text-xs">
                   HP {{ target.currentHp }} / {{ target.maxHp }}
                 </span>
               </button>
@@ -810,55 +802,55 @@ function getStatusEffectColorClass(
           </div>
 
           <!-- 操作ボタン -->
-          <div class="mt-6 flex flex-wrap gap-3">
+          <div class="mt-2 flex flex-wrap gap-1.5 sm:mt-6 sm:gap-3">
             <button v-if="battleState.result.status === 'in_progress'"
-              class="rounded-xl bg-blue-600 px-5 py-3 font-bold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-600"
+              class="rounded-xl bg-blue-600 px-2 py-1.5 text-[10px] font-bold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-600 sm:px-5 sm:py-3 sm:text-base"
               :disabled="!!battleState.pendingTargetSelection || !activeUnitCanAct" @click="useRandomSkill">
               技を使う
             </button>
 
             <button v-if="battleState.result.status === 'in_progress'"
-              class="rounded-xl bg-purple-600 px-5 py-3 font-bold text-white hover:bg-purple-500 disabled:cursor-not-allowed disabled:bg-slate-600"
+              class="rounded-xl bg-purple-600 px-2 py-1.5 text-[10px] font-bold text-white hover:bg-purple-500 disabled:cursor-not-allowed disabled:bg-slate-600 sm:px-5 sm:py-3 sm:text-base"
               :disabled="!canUseSpecialSkill" @click="useSpecialSkill">
               必殺技を使う
             </button>
 
             <button v-if="battleState.result.status === 'in_progress'"
-              class="rounded-xl bg-yellow-500 px-5 py-3 font-bold text-slate-950 hover:bg-yellow-400 disabled:cursor-not-allowed disabled:bg-slate-600"
+              class="rounded-xl bg-yellow-500 px-2 py-1.5 text-[10px] font-bold text-slate-950 hover:bg-yellow-400 disabled:cursor-not-allowed disabled:bg-slate-600 sm:px-5 sm:py-3 sm:text-base"
               :disabled="!!battleState.pendingTargetSelection || !activeUnitCanAct" @click="testCompleteAction">
               仮に行動完了
             </button>
           </div>
-          <p v-if="activeUnitIsConfused" class="mt-2 text-sm font-bold text-purple-300">
+          <p v-if="activeUnitIsConfused" class="mt-1 text-[9px] font-bold text-purple-300 sm:mt-2 sm:text-sm">
             混乱中は必殺技を選択できません。
             技を使うと必殺技が暴発することがあります。
           </p>
-          <p v-if="activeUnitIsTranced" class="mt-2 text-sm font-bold text-fuchsia-300">
+          <p v-if="activeUnitIsTranced" class="mt-1 text-[9px] font-bold text-fuchsia-300 sm:mt-2 sm:text-sm">
             トランス中は必殺技を選択できません。
             技の対象は一部ランダムになります。
           </p>
 
           <div v-if="battleState.result.status !== 'in_progress'"
-            class="mt-6 rounded-xl border border-green-600 bg-green-950 p-4">
-            <p v-if="battleState.result.status === 'ally_win'" class="font-bold text-green-200">
+            class="mt-2 rounded-xl border border-green-600 bg-green-950 p-1.5 sm:mt-6 sm:p-4">
+            <p v-if="battleState.result.status === 'ally_win'" class="text-xs font-bold text-green-200 sm:text-base">
               味方チームの勝利！
             </p>
 
-            <p v-else-if="battleState.result.status === 'enemy_win'" class="font-bold text-green-200">
+            <p v-else-if="battleState.result.status === 'enemy_win'" class="text-xs font-bold text-green-200 sm:text-base">
               敵チームの勝利！
             </p>
 
-            <p v-else class="font-bold text-green-200">
+            <p v-else class="text-xs font-bold text-green-200 sm:text-base">
               引き分け！
             </p>
 
-            <div class="mt-4 flex flex-wrap gap-3">
-              <button class="rounded-xl bg-green-600 px-5 py-3 font-bold text-white hover:bg-green-500"
+            <div class="mt-1.5 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-3">
+              <button class="rounded-xl bg-green-600 px-2 py-1.5 text-[10px] font-bold text-white hover:bg-green-500 sm:px-5 sm:py-3 sm:text-base"
                 @click="restartBattleWithSameTeams">
                 同じチームで再度バトル開始
               </button>
 
-              <button class="rounded-xl bg-slate-700 px-5 py-3 font-bold text-white hover:bg-slate-600"
+              <button class="rounded-xl bg-slate-700 px-2 py-1.5 text-[10px] font-bold text-white hover:bg-slate-600 sm:px-5 sm:py-3 sm:text-base"
                 @click="backToUnitSelect">
                 ユニット選択画面に戻る
               </button>
@@ -867,20 +859,20 @@ function getStatusEffectColorClass(
         </section>
 
         <!-- 戦闘ログ -->
-        <section class="col-span-2 rounded-2xl border border-slate-700 bg-slate-900 p-5">
-          <div class="mb-3 flex items-center justify-between gap-3">
-            <h2 class="text-xl font-bold text-slate-100">
+        <section class="col-span-2 rounded-2xl border border-slate-700 bg-slate-900 p-2 sm:p-5">
+          <div class="mb-1.5 flex items-center justify-between gap-1 sm:mb-3 sm:gap-3">
+            <h2 class="text-sm font-bold text-slate-100 sm:text-xl">
               戦闘ログ
             </h2>
 
-            <span class="rounded bg-slate-800 px-2 py-1 text-xs font-bold text-slate-400">
+            <span class="rounded bg-slate-800 px-1 py-0.5 text-[8px] font-bold text-slate-400 sm:px-2 sm:py-1 sm:text-xs">
               {{ battleState.logs.length }} 件
             </span>
           </div>
 
-          <div class="max-h-80 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-4">
-            <ul class="space-y-1 text-slate-300">
-              <li v-for="(log, index) in battleState.logs" :key="`${index}-${log}`" class="leading-relaxed">
+          <div class="max-h-60 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-1.5 sm:max-h-80 sm:p-4">
+            <ul class="space-y-0.5 text-[9px] leading-tight text-slate-300 sm:space-y-1 sm:text-base">
+              <li v-for="(log, index) in battleState.logs" :key="`${index}-${log}`" class="leading-tight sm:leading-relaxed">
                 {{ log }}
               </li>
             </ul>
@@ -889,7 +881,7 @@ function getStatusEffectColorClass(
       </section>
 
       <button v-if="battleState?.result.status === 'in_progress'"
-        class="mt-6 rounded-xl bg-slate-700 px-5 py-3 font-bold hover:bg-slate-600" @click="backToUnitSelect">
+        class="mt-2 rounded-xl bg-slate-700 px-2 py-1.5 text-[10px] font-bold hover:bg-slate-600 sm:mt-6 sm:px-5 sm:py-3 sm:text-base" @click="backToUnitSelect">
         ユニット選択に戻る
       </button>
     </div>
