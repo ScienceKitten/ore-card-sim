@@ -536,6 +536,7 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+
   heal: {
     id: "heal",
     name: "ヒール",
@@ -2485,6 +2486,28 @@ export const skills: Record<string, SkillDefinition> = {
                 multiplier: 1.391,
               },
             ],
+          },
+        ],
+      },
+    ],
+  },
+  flash: {
+    id: "flash",
+    name: "フラッシュ",
+    attributes: ["none"],
+    category: "magic",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 0.42,
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "seal_physical",
+            chance: 0.2,
           },
         ],
       },

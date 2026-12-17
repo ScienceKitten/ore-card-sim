@@ -485,7 +485,7 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "futsumitamanotachi",
-    defaultItemId: "speed_shoes",
+    defaultItemId: "knights_sword",
   },
   {
     id: "nagi_gale",
@@ -1052,6 +1052,7 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "mermaid_rhapsody",
+    defaultItemId: "speed_shoes",
   },
   {
     id: "mead_evil_emperor",
@@ -1302,6 +1303,19 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "mystical_white_cocoon",
+  },
+  {
+    id: "pearl",
+    name: "パール",
+    maxHp: 126,
+    attack: 31,
+    speed: 21,
+    species: "dragon",
+    attribute: "water",
+    gender: "none",
+    reels: [["flash", "flash", "flash", "flash", "flash", "flash"]],
+    specialSkillId: "holy_breath",
+    specialGaugeConsumption: 3,
   },
   {
     id: "auslese_demon_king",

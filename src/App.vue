@@ -497,9 +497,10 @@ function getStatusEffectColorClass(
 
 
       <section v-if="battleState" class="grid grid-cols-2 gap-1.5 sm:gap-6">
+        <div class="col-span-2 grid grid-cols-2 grid-rows-[auto_auto_auto] gap-x-1.5 gap-y-0 sm:gap-x-6">
 
         <!-- 味方チーム -->
-        <div class="rounded-2xl border border-blue-800 bg-slate-900 p-2 sm:p-5">
+        <div class="row-span-3 grid grid-rows-subgrid gap-y-0 rounded-2xl border border-blue-800 bg-slate-900 p-2 sm:p-5">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:gap-4">
             <h2 class="text-sm font-bold text-blue-300 sm:text-2xl">
               味方チーム
@@ -510,17 +511,19 @@ function getStatusEffectColorClass(
             </div>
           </div>
 
-          <div v-if="battleState.allyTeam.teamBonuses?.length > 0"
-            class="mb-2 rounded-xl border border-blue-700 bg-blue-950 p-1.5 text-[9px] sm:mb-4 sm:p-3 sm:text-sm text-blue-100">
-            <p class="font-bold">
-              発動中のチームボーナス
-            </p>
+          <div>
+            <div v-if="battleState.allyTeam.teamBonuses?.length > 0"
+              class="mb-2 rounded-xl border border-blue-700 bg-blue-950 p-1.5 text-[9px] sm:mb-4 sm:p-3 sm:text-sm text-blue-100">
+              <p class="font-bold">
+                発動中のチームボーナス
+              </p>
 
-            <ul class="mt-0.5 list-disc pl-3 sm:mt-1 sm:pl-5">
-              <li v-for="bonus in battleState.allyTeam.teamBonuses" :key="`${bonus.kind}-${bonus.key}`">
-                {{ formatTeamBonusDisplay(bonus) }}
-              </li>
-            </ul>
+              <ul class="mt-0.5 list-disc pl-3 sm:mt-1 sm:pl-5">
+                <li v-for="bonus in battleState.allyTeam.teamBonuses" :key="`${bonus.kind}-${bonus.key}`">
+                  {{ formatTeamBonusDisplay(bonus) }}
+                </li>
+              </ul>
+            </div>
           </div>
 
           <div class="space-y-1.5 sm:space-y-3">
@@ -600,7 +603,7 @@ function getStatusEffectColorClass(
         </div>
 
         <!-- 敵チーム -->
-        <div class="rounded-2xl border border-red-800 bg-slate-900 p-2 sm:p-5">
+        <div class="row-span-3 grid grid-rows-subgrid gap-y-0 rounded-2xl border border-red-800 bg-slate-900 p-2 sm:p-5">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:gap-4">
             <h2 class="text-sm font-bold text-red-300 sm:text-2xl">
               敵チーム
@@ -611,17 +614,19 @@ function getStatusEffectColorClass(
             </div>
           </div>
 
-          <div v-if="battleState.enemyTeam.teamBonuses?.length > 0"
-            class="mb-2 rounded-xl border border-red-700 bg-red-950 p-1.5 text-[9px] sm:mb-4 sm:p-3 sm:text-sm text-red-100">
-            <p class="font-bold">
-              発動中のチームボーナス
-            </p>
+          <div>
+            <div v-if="battleState.enemyTeam.teamBonuses?.length > 0"
+              class="mb-2 rounded-xl border border-red-700 bg-red-950 p-1.5 text-[9px] sm:mb-4 sm:p-3 sm:text-sm text-red-100">
+              <p class="font-bold">
+                発動中のチームボーナス
+              </p>
 
-            <ul class="mt-0.5 list-disc pl-3 sm:mt-1 sm:pl-5">
-              <li v-for="bonus in battleState.enemyTeam.teamBonuses" :key="`${bonus.kind}-${bonus.key}`">
-                {{ formatTeamBonusDisplay(bonus) }}
-              </li>
-            </ul>
+              <ul class="mt-0.5 list-disc pl-3 sm:mt-1 sm:pl-5">
+                <li v-for="bonus in battleState.enemyTeam.teamBonuses" :key="`${bonus.kind}-${bonus.key}`">
+                  {{ formatTeamBonusDisplay(bonus) }}
+                </li>
+              </ul>
+            </div>
           </div>
 
           <div class="space-y-1.5 sm:space-y-3">
@@ -698,6 +703,7 @@ function getStatusEffectColorClass(
               </div>
             </div>
           </div>
+        </div>
         </div>
 
         <!-- ターン情報 -->
