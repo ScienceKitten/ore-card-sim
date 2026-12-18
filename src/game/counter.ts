@@ -13,6 +13,7 @@ import {
 } from "./statusEffects";
 import { applyEffectAction } from "./effectHandlers";
 import { createDamageResolutionState } from "./battleDamage";
+import { rollChance } from "../utils/random";
 
 function makeCounterEventKey(
   attackerInstanceId: string,
@@ -43,6 +44,31 @@ function hasCounterEvent(
   });
 }
 
+function shouldCounterSucceed(
+  counterUnit: BattleUnit,
+  executionInfo: SkillExecutionInfo,
+): boolean {
+  const cached = executionInfo.counterSuccessResults.get(
+    counterUnit.instanceId,
+  );
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const counterStatus = getCounterStatusEffect(counterUnit);
+
+  if (!counterStatus) {
+    return false;
+  }
+
+  const success = rollChance(counterStatus.params.successRate ?? 1);
+
+  executionInfo.counterSuccessResults.set(counterUnit.instanceId, success);
+
+  return success;
+}
+
 export function recordCounterEventsForAction(
   _state: BattleState,
   actor: BattleUnit,
@@ -58,6 +84,8 @@ export function recordCounterEventsForAction(
     const counterStatus = getCounterStatusEffect(target);
 
     if (!counterStatus) continue;
+
+    if (!shouldCounterSucceed(target, executionInfo)) continue;
 
     const params = counterStatus.params;
 
@@ -89,6 +117,7 @@ export function resolveCounterEvents(
   counterEvents: CounterEvent[],
   skills: Record<string, SkillDefinition>,
   pendingDefeatUnitInstanceIds: Set<string>,
+  executionInfo: SkillExecutionInfo,
 ): void {
   const eventsToResolve = [...counterEvents];
 
@@ -127,6 +156,10 @@ export function resolveCounterEvents(
       state.logs.unshift(
         `カウンター失敗: ${counterUnit.definition.name} にカウンター状態がありません。`,
       );
+      continue;
+    }
+
+    if (!shouldCounterSucceed(counterUnit, executionInfo)) {
       continue;
     }
 
@@ -170,13 +203,18 @@ export function resolveCounterEvents(
       `${counterUnit.definition.name} のカウンターが発動した！`,
     );
 
+    const effectSkill =
+      params.attributes !== undefined
+        ? { ...sourceSkill, attributes: [...params.attributes] }
+        : sourceSkill;
+
     const damageResolution = createDamageResolutionState(state);
 
     applyCounterActionsToAttacker(
       state,
       counterUnit,
       attacker,
-      sourceSkill,
+      effectSkill,
       params.counterActionsToAttacker,
       damageResolution,
     );
@@ -184,7 +222,7 @@ export function resolveCounterEvents(
     applyCounterActionsToSelf(
       state,
       counterUnit,
-      sourceSkill,
+      effectSkill,
       params.counterActionsToSelf,
       damageResolution,
     );
@@ -201,7 +239,7 @@ function applyCounterActionsToAttacker(
   state: BattleState,
   counterUnit: BattleUnit,
   attacker: BattleUnit,
-  sourceSkill: SkillDefinition,
+  effectSkill: SkillDefinition,
   actions: EffectAction[],
   damageResolution: DamageResolutionState,
 ): void {
@@ -209,7 +247,7 @@ function applyCounterActionsToAttacker(
     applyEffectAction(action, [attacker], {
       state,
       actor: counterUnit,
-      skill: sourceSkill,
+      skill: effectSkill,
       origin: {
         type: "direct",
         source: "counter",
@@ -230,7 +268,7 @@ function applyCounterActionsToAttacker(
 function applyCounterActionsToSelf(
   state: BattleState,
   counterUnit: BattleUnit,
-  sourceSkill: SkillDefinition,
+  effectSkill: SkillDefinition,
   actions: EffectAction[],
   damageResolution: DamageResolutionState,
 ): void {
@@ -238,7 +276,7 @@ function applyCounterActionsToSelf(
     applyEffectAction(action, [counterUnit], {
       state,
       actor: counterUnit,
-      skill: sourceSkill,
+      skill: effectSkill,
       origin: {
         type: "direct",
         source: "counter",
@@ -268,6 +306,10 @@ export function shouldNullifyActionByCounter(
   const counterStatus = getCounterStatusEffect(target);
 
   if (!counterStatus) {
+    return false;
+  }
+
+  if (!shouldCounterSucceed(target, executionInfo)) {
     return false;
   }
 

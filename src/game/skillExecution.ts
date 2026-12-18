@@ -17,6 +17,7 @@ export function createSkillExecutionInfo(
     targetFallbackResolved: false,
     useOriginalTargetingForWholeSkill: false,
     damageTargetInstanceIds: new Set<string>(),
+    counterSuccessResults: new Map<string, boolean>(),
 
     damageResolution: createDamageResolutionState(state),
   };

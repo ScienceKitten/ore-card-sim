@@ -1,6 +1,6 @@
 import type { SkillCategory, EffectAction } from "./skill";
 import type { BattleStatusEffect } from "../types/battle";
-import type { SkillId } from "./common";
+import type { Attribute, SkillId } from "./common";
 ``;
 
 export type StatusEffectId =
@@ -61,6 +61,23 @@ export type StatusEffectParams =
 
 export interface CounterStatusParams {
   type: "counter";
+
+  /**
+   * カウンターの判定・無効化に成功する確率。
+   *
+   * 未指定時は1として扱う。
+   * 1回の技につき、カウンター所持者ごとに1回だけ抽選する。
+   */
+  successRate?: number;
+
+  /**
+   * カウンター効果で使う属性。
+   *
+   * 未指定時は付与元技の属性を使う。
+   * 指定時はカウンターによるダメージ計算などで
+   * 付与元技の属性ではなくこの配列を使う。
+   */
+  attributes?: Attribute[];
 
   /**
    * true の場合、ダメージを含む技を受けたときだけ、

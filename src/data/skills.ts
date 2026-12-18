@@ -1592,14 +1592,16 @@ export const skills: Record<string, SkillDefinition> = {
           {
             type: "apply_status_effect",
             statusEffectId: "counter",
-            duration: 3,
+            duration: 99,
             params: {
               type: "counter",
               requireDamage: true,
               canCounterOnDeath: false,
               nullifyCategories: ["physical"],
               counterCategories: ["physical"],
+              attributes: ["none"],
               maxCounterCount: 1,
+              successRate: 0.2,
               counterActionsToAttacker: [
                 {
                   type: "damage",
@@ -1684,6 +1686,44 @@ export const skills: Record<string, SkillDefinition> = {
             type: "replace_skill_on_target",
             fromSkillId: "venus_unsheathed",
             toSkillId: "venus_sheathed",
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "counter",
+            duration: 99,
+            params: {
+              type: "counter",
+              requireDamage: true,
+              canCounterOnDeath: false,
+              nullifyCategories: ["physical"],
+              counterCategories: ["physical"],
+              maxCounterCount: 1,
+              successRate: 0.2,
+              attributes: ["none"],
+              counterActionsToAttacker: [
+                {
+                  type: "damage",
+                  multiplier: 1,
+                },
+              ],
+              counterActionsToSelf: [
+                {
+                  type: "replace_skill_on_target",
+                  fromSkillId: "stone_cut_sheathed",
+                  toSkillId: "stone_cut_unsheathed",
+                },
+                {
+                  type: "replace_skill_on_target",
+                  fromSkillId: "engulf_sheathed",
+                  toSkillId: "engulf_unsheathed",
+                },
+                {
+                  type: "replace_skill_on_target",
+                  fromSkillId: "venus_sheathed",
+                  toSkillId: "venus_unsheathed",
+                },
+              ],
+            },
           },
         ],
       },
@@ -1786,6 +1826,44 @@ export const skills: Record<string, SkillDefinition> = {
             type: "replace_skill_on_target",
             fromSkillId: "venus_unsheathed",
             toSkillId: "venus_sheathed",
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "counter",
+            duration: 99,
+            params: {
+              type: "counter",
+              requireDamage: true,
+              canCounterOnDeath: false,
+              nullifyCategories: ["physical"],
+              counterCategories: ["physical"],
+              maxCounterCount: 1,
+              successRate: 0.2,
+              attributes: ["none"],
+              counterActionsToAttacker: [
+                {
+                  type: "damage",
+                  multiplier: 1,
+                },
+              ],
+              counterActionsToSelf: [
+                {
+                  type: "replace_skill_on_target",
+                  fromSkillId: "stone_cut_sheathed",
+                  toSkillId: "stone_cut_unsheathed",
+                },
+                {
+                  type: "replace_skill_on_target",
+                  fromSkillId: "engulf_sheathed",
+                  toSkillId: "engulf_unsheathed",
+                },
+                {
+                  type: "replace_skill_on_target",
+                  fromSkillId: "venus_sheathed",
+                  toSkillId: "venus_unsheathed",
+                },
+              ],
+            },
           },
         ],
       },

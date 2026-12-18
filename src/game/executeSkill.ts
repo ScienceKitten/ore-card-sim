@@ -782,6 +782,7 @@ function finishSkillAndActorTurn(
     counterEvents,
     skills,
     pendingDefeatUnitInstanceIds,
+    executionInfo,
   );
 
   finalizeDeferredPendingDefeats(state, pendingDefeatUnitInstanceIds);

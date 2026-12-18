@@ -559,6 +559,9 @@ function cloneCounterStatusParams(
 
   return {
     type: "counter",
+    successRate: params.successRate,
+    attributes:
+      params.attributes !== undefined ? [...params.attributes] : undefined,
     requireDamage: params.requireDamage,
     canCounterOnDeath: params.canCounterOnDeath,
     nullifyCategories: [...params.nullifyCategories],

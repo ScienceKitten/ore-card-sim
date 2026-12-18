@@ -70,6 +70,15 @@ export interface SkillExecutionInfo {
    * カウンターのrequireDamage判定に使う。
    */
   damageTargetInstanceIds: Set<string>;
+
+  /**
+   * カウンター所持者ごとの、この技でのカウンター成功率抽選結果。
+   *
+   * 無効化とカウンター発動で同じ結果を使い、
+   * 1回の技につき所持者ごとに1回だけ抽選する。
+   */
+  counterSuccessResults: Map<string, boolean>;
+
   damageResolution: DamageResolutionState;
 }
 
