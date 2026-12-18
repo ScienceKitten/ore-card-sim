@@ -485,7 +485,7 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "futsumitamanotachi",
-    defaultItemId: "knights_sword",
+    defaultItemId: "knight_sword",
   },
   {
     id: "nagi_gale",

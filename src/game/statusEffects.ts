@@ -20,11 +20,7 @@ import type {
   StatusEffectParams,
 } from "../types/statusEffect";
 import { statusEffectDefinitions } from "../data/statusEffects";
-import {
-  getBattleUnitByInstanceId,
-  getOwnTeam,
-  updateBattleResult,
-} from "./battleQueries";
+import { getBattleUnitByInstanceId, getOwnTeam } from "./battleQueries";
 import type { SkillCategory, SkillDefinition } from "../types/skill";
 import type { TargetingMode } from "../types/skillExecution";
 import {
@@ -294,8 +290,6 @@ export function applyActionEndStatusEffects(
    *    呪いの期限切れを処理する。
    */
   decrementStatusDurations(state, unit);
-
-  updateBattleResult(state);
 }
 
 function applyPoisonLikeEffect(

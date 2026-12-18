@@ -59,7 +59,7 @@ import {
 } from "./targetSelectors";
 import { createSkillExecutionInfo } from "./skillExecution";
 import { randomChoice, rollChance } from "../utils/random";
-import { finalizePendingDefeats } from "./battleDamage";
+import { finalizeDeferredPendingDefeats } from "./battleDamage";
 import { createSummonedBattleUnit } from "./createBattleState";
 import { getEffectiveReel } from "./commandChange";
 
@@ -768,20 +768,23 @@ function finishSkillAndActorTurn(
   executionInfo: SkillExecutionInfo,
 ): void {
   /**
-   * まず技のすべてのダメージを処理し終えてから、
-   * HP0ユニットの死亡を確定する。
+   * メイン技とカウンターの死亡保留は、
+   * すべてのカウンターを処理した後にまとめて確定する。
    */
-  finalizePendingDefeats(state, executionInfo.damageResolution);
+  const pendingDefeatUnitInstanceIds = new Set(
+    executionInfo.damageResolution.pendingDefeatUnitInstanceIds,
+  );
 
-  if (state.result.status !== "in_progress") {
-    return;
-  }
+  executionInfo.damageResolution.pendingDefeatUnitInstanceIds.clear();
 
-  resolveCounterEvents(state, counterEvents, skills);
+  resolveCounterEvents(
+    state,
+    counterEvents,
+    skills,
+    pendingDefeatUnitInstanceIds,
+  );
 
-  if (state.result.status !== "in_progress") {
-    return;
-  }
+  finalizeDeferredPendingDefeats(state, pendingDefeatUnitInstanceIds);
 
   finishActorTurn(state, actor.instanceId);
 }

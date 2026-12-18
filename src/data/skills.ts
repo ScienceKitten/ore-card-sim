@@ -66,6 +66,11 @@ export const skills: Record<string, SkillDefinition> = {
             targetTeam: "self_team",
             amount: 10,
           },
+          {
+            type: "change_special_gauge",
+            targetTeam: "opponent_team",
+            amount: 10,
+          },
         ],
       },
     ],
@@ -1583,6 +1588,42 @@ export const skills: Record<string, SkillDefinition> = {
             type: "replace_skill_on_target",
             fromSkillId: "venus_unsheathed",
             toSkillId: "venus_sheathed",
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "counter",
+            duration: 3,
+            params: {
+              type: "counter",
+              requireDamage: true,
+              canCounterOnDeath: false,
+              nullifyCategories: ["physical"],
+              counterCategories: ["physical"],
+              maxCounterCount: 1,
+              counterActionsToAttacker: [
+                {
+                  type: "damage",
+                  multiplier: 1,
+                },
+              ],
+              counterActionsToSelf: [
+                {
+                  type: "replace_skill_on_target",
+                  fromSkillId: "stone_cut_sheathed",
+                  toSkillId: "stone_cut_unsheathed",
+                },
+                {
+                  type: "replace_skill_on_target",
+                  fromSkillId: "engulf_sheathed",
+                  toSkillId: "engulf_unsheathed",
+                },
+                {
+                  type: "replace_skill_on_target",
+                  fromSkillId: "venus_sheathed",
+                  toSkillId: "venus_unsheathed",
+                },
+              ],
+            },
           },
         ],
       },

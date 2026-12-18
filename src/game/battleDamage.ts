@@ -6,7 +6,6 @@ import {
   getAllBattleUnits,
   getBattleUnitByInstanceId,
   getOwnTeam,
-  updateBattleResult,
 } from "./battleQueries";
 import {
   getChargedAttackStatusEffect,
@@ -271,7 +270,34 @@ export function finalizePendingDefeats(
   state: BattleState,
   damageResolution: DamageResolutionState,
 ): void {
-  for (const unitInstanceId of damageResolution.pendingDefeatUnitInstanceIds) {
+  finalizePendingDefeatUnits(
+    state,
+    damageResolution.pendingDefeatUnitInstanceIds,
+    damageResolution.defeatGaugeAwardedUnitInstanceIds,
+  );
+
+  damageResolution.pendingDefeatUnitInstanceIds.clear();
+}
+
+export function finalizeDeferredPendingDefeats(
+  state: BattleState,
+  pendingDefeatUnitInstanceIds: Set<string>,
+): void {
+  finalizePendingDefeatUnits(
+    state,
+    pendingDefeatUnitInstanceIds,
+    new Set<string>(),
+  );
+
+  pendingDefeatUnitInstanceIds.clear();
+}
+
+function finalizePendingDefeatUnits(
+  state: BattleState,
+  pendingDefeatUnitInstanceIds: Set<string>,
+  defeatGaugeAwardedUnitInstanceIds: Set<string>,
+): void {
+  for (const unitInstanceId of pendingDefeatUnitInstanceIds) {
     const unit = getBattleUnitByInstanceId(state, unitInstanceId);
 
     if (!unit) {
@@ -294,12 +320,10 @@ export function finalizePendingDefeats(
      * 死亡時の必殺技ゲージ増加は
      * ユニットごとに1回だけ行う。
      */
-    if (
-      !damageResolution.defeatGaugeAwardedUnitInstanceIds.has(unit.instanceId)
-    ) {
+    if (!defeatGaugeAwardedUnitInstanceIds.has(unit.instanceId)) {
       addSpecialGauge(getOwnTeam(state, unit), 1);
 
-      damageResolution.defeatGaugeAwardedUnitInstanceIds.add(unit.instanceId);
+      defeatGaugeAwardedUnitInstanceIds.add(unit.instanceId);
     }
 
     /**
@@ -311,8 +335,4 @@ export function finalizePendingDefeats(
      */
     unit.statusEffects = [];
   }
-
-  damageResolution.pendingDefeatUnitInstanceIds.clear();
-
-  updateBattleResult(state);
 }

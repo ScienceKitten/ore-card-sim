@@ -5,17 +5,14 @@ import type {
   DamageResolutionState,
   SkillExecutionInfo,
 } from "../types/skillExecution";
-import { getBattleUnitByInstanceId, updateBattleResult } from "./battleQueries";
+import { getBattleUnitByInstanceId } from "./battleQueries";
 import {
   consumeCounterCount,
   getCounterStatusEffect,
   getRemainingCounterCount,
 } from "./statusEffects";
 import { applyEffectAction } from "./effectHandlers";
-import {
-  createDamageResolutionState,
-  finalizePendingDefeats,
-} from "./battleDamage";
+import { createDamageResolutionState } from "./battleDamage";
 
 function makeCounterEventKey(
   attackerInstanceId: string,
@@ -91,6 +88,7 @@ export function resolveCounterEvents(
   state: BattleState,
   counterEvents: CounterEvent[],
   skills: Record<string, SkillDefinition>,
+  pendingDefeatUnitInstanceIds: Set<string>,
 ): void {
   const eventsToResolve = [...counterEvents];
 
@@ -193,13 +191,10 @@ export function resolveCounterEvents(
 
     consumeCounterCount(counterUnit);
 
-    finalizePendingDefeats(state, damageResolution);
-    if (state.result.status !== "in_progress") {
-      return;
+    for (const unitInstanceId of damageResolution.pendingDefeatUnitInstanceIds) {
+      pendingDefeatUnitInstanceIds.add(unitInstanceId);
     }
   }
-
-  updateBattleResult(state);
 }
 
 function applyCounterActionsToAttacker(
