@@ -774,18 +774,27 @@ function finishSkillAndActorTurn(
   const pendingDefeatUnitInstanceIds = new Set(
     executionInfo.damageResolution.pendingDefeatUnitInstanceIds,
   );
+  const defeatGaugeEligibleUnitInstanceIds = new Set(
+    executionInfo.damageResolution.defeatGaugeEligibleUnitInstanceIds,
+  );
 
   executionInfo.damageResolution.pendingDefeatUnitInstanceIds.clear();
+  executionInfo.damageResolution.defeatGaugeEligibleUnitInstanceIds.clear();
 
   resolveCounterEvents(
     state,
     counterEvents,
     skills,
     pendingDefeatUnitInstanceIds,
+    defeatGaugeEligibleUnitInstanceIds,
     executionInfo,
   );
 
-  finalizeDeferredPendingDefeats(state, pendingDefeatUnitInstanceIds);
+  finalizeDeferredPendingDefeats(
+    state,
+    pendingDefeatUnitInstanceIds,
+    defeatGaugeEligibleUnitInstanceIds,
+  );
 
   finishActorTurn(state, actor.instanceId);
 }

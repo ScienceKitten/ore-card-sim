@@ -449,6 +449,12 @@ function decrementStatusDurations(state: BattleState, unit: BattleUnit): void {
     unit.currentHp = 0;
 
     state.logs.unshift(`${unit.definition.name} は呪いにより命を失った。`);
+
+    /**
+     * 呪いによる死亡時も、
+     * 分類を問わずすべての状態異常を削除する。
+     */
+    unit.statusEffects = [];
   }
 }
 

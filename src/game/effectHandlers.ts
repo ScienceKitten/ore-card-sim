@@ -23,7 +23,10 @@ import {
 import type { SkillId } from "../types/common";
 import { applyHealing } from "./healing";
 import type { EffectOrigin } from "../types/effectExecution";
-import { applyBattleDamage } from "./battleDamage";
+import {
+  applyBattleDamage,
+  registerPendingDefeatUnit,
+} from "./battleDamage";
 import type {
   DamageResolutionState,
   TargetingMode,
@@ -227,7 +230,7 @@ function applyDamage(
       amount: calculation.damage,
       origin: context.origin,
       damageResolution: context.damageResolution,
-      grantsSpecialGauge: true,
+      grantsSpecialGauge: context.origin.type === "skill",
 
       damageMessage: (damage) => {
         return `${target.definition.name} に ${damage} ダメージ。`;
@@ -709,8 +712,8 @@ function formatRateAsPercent(rate: number): string {
  * ・チャージ攻撃のダメージ解除
  * ・その他の被ダメージ時効果
  *
- * HPが0になった場合だけ、
- * 既存の死亡保留処理へ登録する。
+ * HPが0になった場合は死亡保留へ登録し、
+ * 技由来の効果であれば撃破時ゲージ付与対象にも登録する。
  */
 function applyReduceHpRate(
   action: Extract<
@@ -784,8 +787,10 @@ function applyReduceHpRate(
      * ダメージ関連の副作用は発生しない。
      */
     if (beforeHp > 0 && target.currentHp <= 0) {
-      context.damageResolution.pendingDefeatUnitInstanceIds.add(
+      registerPendingDefeatUnit(
+        context.damageResolution,
         target.instanceId,
+        context.origin,
       );
     }
   }
@@ -867,8 +872,10 @@ function applyInstantDeath(
      * 技全体の処理が終わるまで
      * 死亡確定を保留する。
      */
-    context.damageResolution.pendingDefeatUnitInstanceIds.add(
+    registerPendingDefeatUnit(
+      context.damageResolution,
       target.instanceId,
+      context.origin,
     );
 
     /**
@@ -876,7 +883,8 @@ function applyInstantDeath(
      *
      * 即死を受けた対象側のチームへ1加算する。
      *
-     * 死亡確定時のゲージ増加とは別。
+     * 技由来の即死の場合は、
+     * これとは別に死亡確定時のゲージも加算される。
      */
     addSpecialGauge(getOwnTeam(context.state, target), 1);
 

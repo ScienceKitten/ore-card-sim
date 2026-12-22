@@ -106,6 +106,13 @@ export interface DamageResolutionState {
   pendingDefeatUnitInstanceIds: Set<string>;
 
   /**
+   * 死亡確定時に撃破時ゲージを付与できるユニット。
+   *
+   * 技由来の効果によってHP0になった場合だけ登録する。
+   */
+  defeatGaugeEligibleUnitInstanceIds: Set<string>;
+
+  /**
    * そのユニットについて撃破時ゲージを
    * すでに付与したか。
    */

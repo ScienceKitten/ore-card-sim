@@ -24,7 +24,10 @@ export interface ApplyBattleDamageInput {
   damageResolution: DamageResolutionState;
 
   /**
-   * このダメージで被ダメージ側の必殺技ゲージを増やすか。
+   * 技由来のダメージで、
+   * 被ダメージ側の必殺技ゲージ増加を許可するか。
+   *
+   * originがdirectの場合はこの値にかかわらず増加しない。
    */
   grantsSpecialGauge: boolean;
 
@@ -38,6 +41,24 @@ export interface AppliedBattleDamageResult {
   beforeHp: number;
   afterHp: number;
   newlyReachedZeroHp: boolean;
+}
+
+/**
+ * 生存状態からHP0になったユニットを死亡保留へ登録する。
+ *
+ * 技由来の効果でHP0になった場合は、
+ * 死亡確定時の撃破時ゲージ付与対象にも登録する。
+ */
+export function registerPendingDefeatUnit(
+  damageResolution: DamageResolutionState,
+  unitInstanceId: string,
+  origin: EffectOrigin,
+): void {
+  damageResolution.pendingDefeatUnitInstanceIds.add(unitInstanceId);
+
+  if (origin.type === "skill") {
+    damageResolution.defeatGaugeEligibleUnitInstanceIds.add(unitInstanceId);
+  }
 }
 
 export function applyBattleDamage(
@@ -83,10 +104,11 @@ export function applyBattleDamage(
   }
 
   /**
-   * HP0後の追加ヒットでも、
-   * 仕様どおり被ダメージゲージを増加させる。
+   * 被ダメージゲージは技由来のダメージでのみ増加させる。
+   *
+   * HP0後の追加ヒットでも増加する。
    */
-  if (input.grantsSpecialGauge) {
+  if (input.grantsSpecialGauge && input.origin.type === "skill") {
     addSpecialGauge(getOwnTeam(input.state, input.target), 1);
   }
 
@@ -98,8 +120,10 @@ export function applyBattleDamage(
   const newlyReachedZeroHp = beforeHp > 0 && input.target.currentHp === 0;
 
   if (newlyReachedZeroHp) {
-    input.damageResolution.pendingDefeatUnitInstanceIds.add(
+    registerPendingDefeatUnit(
+      input.damageResolution,
       input.target.instanceId,
+      input.origin,
     );
   }
 
@@ -255,6 +279,7 @@ export function createDamageResolutionState(
       enemy: initiallyAliveUnits.filter((unit) => unit.side === "enemy").length,
     },
     pendingDefeatUnitInstanceIds: new Set<string>(),
+    defeatGaugeEligibleUnitInstanceIds: new Set<string>(),
     defeatGaugeAwardedUnitInstanceIds: new Set<string>(),
   };
 }
@@ -273,28 +298,34 @@ export function finalizePendingDefeats(
   finalizePendingDefeatUnits(
     state,
     damageResolution.pendingDefeatUnitInstanceIds,
+    damageResolution.defeatGaugeEligibleUnitInstanceIds,
     damageResolution.defeatGaugeAwardedUnitInstanceIds,
   );
 
   damageResolution.pendingDefeatUnitInstanceIds.clear();
+  damageResolution.defeatGaugeEligibleUnitInstanceIds.clear();
 }
 
 export function finalizeDeferredPendingDefeats(
   state: BattleState,
   pendingDefeatUnitInstanceIds: Set<string>,
+  defeatGaugeEligibleUnitInstanceIds: Set<string>,
 ): void {
   finalizePendingDefeatUnits(
     state,
     pendingDefeatUnitInstanceIds,
+    defeatGaugeEligibleUnitInstanceIds,
     new Set<string>(),
   );
 
   pendingDefeatUnitInstanceIds.clear();
+  defeatGaugeEligibleUnitInstanceIds.clear();
 }
 
 function finalizePendingDefeatUnits(
   state: BattleState,
   pendingDefeatUnitInstanceIds: Set<string>,
+  defeatGaugeEligibleUnitInstanceIds: Set<string>,
   defeatGaugeAwardedUnitInstanceIds: Set<string>,
 ): void {
   for (const unitInstanceId of pendingDefeatUnitInstanceIds) {
@@ -317,10 +348,14 @@ function finalizePendingDefeatUnits(
     state.logs.unshift(`${unit.definition.name} は倒れた。`);
 
     /**
-     * 死亡時の必殺技ゲージ増加は
+     * 死亡時の必殺技ゲージ増加は、
+     * 技由来の効果による死亡に対して
      * ユニットごとに1回だけ行う。
      */
-    if (!defeatGaugeAwardedUnitInstanceIds.has(unit.instanceId)) {
+    if (
+      defeatGaugeEligibleUnitInstanceIds.has(unit.instanceId) &&
+      !defeatGaugeAwardedUnitInstanceIds.has(unit.instanceId)
+    ) {
       addSpecialGauge(getOwnTeam(state, unit), 1);
 
       defeatGaugeAwardedUnitInstanceIds.add(unit.instanceId);

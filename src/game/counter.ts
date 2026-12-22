@@ -117,6 +117,7 @@ export function resolveCounterEvents(
   counterEvents: CounterEvent[],
   skills: Record<string, SkillDefinition>,
   pendingDefeatUnitInstanceIds: Set<string>,
+  defeatGaugeEligibleUnitInstanceIds: Set<string>,
   executionInfo: SkillExecutionInfo,
 ): void {
   const eventsToResolve = [...counterEvents];
@@ -231,6 +232,10 @@ export function resolveCounterEvents(
 
     for (const unitInstanceId of damageResolution.pendingDefeatUnitInstanceIds) {
       pendingDefeatUnitInstanceIds.add(unitInstanceId);
+    }
+
+    for (const unitInstanceId of damageResolution.defeatGaugeEligibleUnitInstanceIds) {
+      defeatGaugeEligibleUnitInstanceIds.add(unitInstanceId);
     }
   }
 }
