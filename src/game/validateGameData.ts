@@ -66,9 +66,21 @@ function validateEffectActions(
   unitIds: Set<string>,
   errors: string[],
   actionPath: string,
+  inPursuit = false,
 ): void {
   for (const [actionIndex, action] of actions.entries()) {
     const currentPath = `${actionPath}[${actionIndex}]`;
+
+    if (
+      inPursuit &&
+      (action.type === "summon" ||
+        action.type === "extra_action" ||
+        action.type === "replace_used_skill")
+    ) {
+      errors.push(
+        `${skill.name} のエフェクト${effectIndex + 1}、${currentPath}の${action.type}は追撃で実行できません。`,
+      );
+    }
 
     switch (action.type) {
       case "damage": {
@@ -108,6 +120,24 @@ function validateEffectActions(
           );
         }
 
+        if (params?.type === "pursuit") {
+          if (!Array.isArray(params.actions)) {
+            errors.push(
+              `${skill.name} のエフェクト${effectIndex + 1}、${currentPath}.params.actionsが追撃の実行効果配列ではありません。`,
+            );
+          } else {
+            validateEffectActions(
+              params.actions,
+              skill,
+              effectIndex,
+              unitIds,
+              errors,
+              `${currentPath}.params.actions`,
+              true,
+            );
+          }
+        }
+
         break;
       }
 
@@ -134,6 +164,7 @@ function validateEffectActions(
           unitIds,
           errors,
           `${currentPath}.actions`,
+          inPursuit,
         );
 
         break;
@@ -160,6 +191,7 @@ function validateEffectActions(
           unitIds,
           errors,
           `${currentPath}.actions`,
+          inPursuit,
         );
 
         break;
@@ -173,6 +205,7 @@ function validateEffectActions(
           unitIds,
           errors,
           `${currentPath}.matchedActions`,
+          inPursuit,
         );
 
         validateEffectActions(
@@ -182,6 +215,7 @@ function validateEffectActions(
           unitIds,
           errors,
           `${currentPath}.unmatchedActions`,
+          inPursuit,
         );
 
         break;

@@ -14,13 +14,13 @@ import type {
 
 import type {
   ConditionalAction,
-  ConditionalActionConditions,
   EffectAction,
   RandomAction,
   SkillDefinition,
   SkillEffect,
   SummonAction,
 } from "../types/skill";
+import { matchesConditionalActionConditions } from "./actionConditions";
 import {
   getActiveUnit,
   getBattleUnitByInstanceId,
@@ -42,7 +42,6 @@ import {
   canActByStatus,
   getCannotActMessage,
   getSkillSealMessage,
-  hasStatusEffect,
   isConfused,
   isCovering,
   isSkillSealedByStatus,
@@ -943,47 +942,6 @@ function selectReelSlotIndex(
    * 各枠は約21.33%。
    */
   return 3 + Math.floor(Math.random() * 3);
-}
-
-function hasConditionValues<T>(values: T[] | undefined): values is T[] {
-  return Array.isArray(values) && values.length > 0;
-}
-
-function matchesConditionalActionConditions(
-  target: BattleUnit,
-  conditions: ConditionalActionConditions,
-): boolean {
-  if (
-    hasConditionValues(conditions.genders) &&
-    !conditions.genders.includes(target.definition.gender)
-  ) {
-    return false;
-  }
-
-  if (
-    hasConditionValues(conditions.attributes) &&
-    !conditions.attributes.includes(target.definition.attribute)
-  ) {
-    return false;
-  }
-
-  if (
-    hasConditionValues(conditions.species) &&
-    !conditions.species.includes(target.definition.species)
-  ) {
-    return false;
-  }
-
-  if (
-    hasConditionValues(conditions.statusEffectIds) &&
-    !conditions.statusEffectIds.some((statusEffectId) => {
-      return hasStatusEffect(target, statusEffectId);
-    })
-  ) {
-    return false;
-  }
-
-  return true;
 }
 
 function applyConditionalAction(

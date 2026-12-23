@@ -3610,6 +3610,28 @@ export const skills: Record<string, SkillDefinition> = {
               },
             },
           },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "pursuit",
+            params: {
+              type: "pursuit",
+              actions: [
+                {
+                  type: "apply_status_effect",
+                  statusEffectId: "attack_change",
+                  category: "harmful",
+                  params: {
+                    type: "attack_change",
+                    stackingMode: "always_stack",
+                    change: {
+                      kind: "multiplier",
+                      value: 0.9,
+                    },
+                  },
+                },
+              ],
+            },
+          },
         ],
       },
     ],
@@ -3631,6 +3653,25 @@ export const skills: Record<string, SkillDefinition> = {
             type: "apply_status_effect",
             statusEffectId: "seal_physical",
             chance: 0.5,
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "pursuit",
+            params: {
+              type: "pursuit",
+              actions: [
+                {
+                  type: "apply_status_effect",
+                  statusEffectId: "defense_change",
+                  duration: 99,
+                  params: {
+                    type: "defense_change",
+                    stackingMode: "always_stack",
+                    multiplier: 1.15,
+                  },
+                },
+              ],
+            },
           },
         ],
       },

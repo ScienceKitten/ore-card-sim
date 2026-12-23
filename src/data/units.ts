@@ -274,7 +274,7 @@ export const units: UnitDefinition[] = [
     gender: "none",
     reels: [["cover", "cover", "cover", "cover", "cover", "cover"]],
     specialSkillId: "flash_flood_gun",
-    defaultItemId: "speed_shoes",
+    defaultItemId: "heavy_sword",
   },
   {
     id: "dracomachina",

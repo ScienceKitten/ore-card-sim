@@ -11,6 +11,7 @@ export type DirectEffectSource =
   | "turn_end"
   | "item"
   | "system"
+  | "pursuit"
   | "other";
 
 /**

@@ -3,7 +3,7 @@ import type {
   BattleStatusEffect,
   BattleUnit,
 } from "../types/battle";
-import type { SkillId } from "../types/common";
+import type { Attribute, SkillId } from "../types/common";
 import type {
   BlessingBattleStatusEffect,
   BlessingStatusParams,
@@ -14,6 +14,9 @@ import type {
   DamageChainStatusParams,
   DefenseChangeStatusParams,
   FrostbiteStatusParams,
+  PursuitBattleStatusEffect,
+  PursuitSourceSnapshot,
+  PursuitStatusParams,
   StatChangeStatusParams,
   StatusEffectCategory,
   StatusEffectId,
@@ -21,7 +24,11 @@ import type {
 } from "../types/statusEffect";
 import { statusEffectDefinitions } from "../data/statusEffects";
 import { getBattleUnitByInstanceId, getOwnTeam } from "./battleQueries";
-import type { SkillCategory, SkillDefinition } from "../types/skill";
+import type {
+  EffectAction,
+  SkillCategory,
+  SkillDefinition,
+} from "../types/skill";
 import type { TargetingMode } from "../types/skillExecution";
 import {
   applyBattleDamage,
@@ -89,6 +96,14 @@ export interface AddStatusEffectInput {
   sourceUnitInstanceId: string;
   sourceSkillId: SkillId;
   state: BattleState;
+
+  /**
+   * 付与元技の実行時属性。
+   *
+   * カウンターの属性上書きなど、状態異常パラメータだけでは
+   * 復元できない実効属性を追撃へ引き継ぐために使う。
+   */
+  sourceSkillAttributes?: Attribute[];
 }
 
 /**
@@ -172,6 +187,10 @@ export function addStatusEffect(input: AddStatusEffectInput): void {
     addCommandChangeStatusEffect(input);
     return;
   }
+  if (input.statusEffectId === "pursuit") {
+    addPursuitStatusEffect(input);
+    return;
+  }
 
   if (
     input.statusEffectId === "attack_change" ||
@@ -253,43 +272,6 @@ export function addStatusEffect(input: AddStatusEffectInput): void {
         return unitInstanceId !== input.target.instanceId;
       });
   }
-}
-
-/**
- * 行動終了時の状態異常効果。
- * 麻痺で行動不能だった場合でも呼ぶ。
- */
-export function applyActionEndStatusEffects(
-  state: BattleState,
-  unit: BattleUnit,
-): void {
-  if (unit.currentHp <= 0) {
-    decrementStatusDurations(state, unit);
-
-    return;
-  }
-
-  /**
-   * 1. 加護を最初に処理する。
-   */
-  applyBlessingAtActionEnd(state, unit);
-
-  /**
-   * 2. 毒・猛毒を処理する。
-   */
-  if (unit.currentHp > 0) {
-    applyPoisonStatusAtActionEnd(state, unit);
-  }
-
-  /**
-   * 3. ほかの行動終了時効果があればここで処理。
-   */
-
-  /**
-   * 4. 継続ターンを減らし、
-   *    呪いの期限切れを処理する。
-   */
-  decrementStatusDurations(state, unit);
 }
 
 function applyPoisonLikeEffect(
@@ -390,7 +372,10 @@ function applyPoisonLikeHealing(
   );
 }
 
-function decrementStatusDurations(state: BattleState, unit: BattleUnit): void {
+export function decrementStatusDurations(
+  state: BattleState,
+  unit: BattleUnit,
+): void {
   const removedNames: string[] = [];
   const hasImmunity = hasStatusEffect(unit, "immunity");
 
@@ -555,6 +540,8 @@ function cloneStatusEffectParams(
       return cloneDefenseChangeStatusParams(params);
     case "command_change":
       return cloneCommandChangeStatusParams(params);
+    case "pursuit":
+      return clonePursuitStatusParams(params);
   }
 }
 
@@ -1462,7 +1449,10 @@ function addCurseStatusEffect(input: AddStatusEffectInput): void {
   );
 }
 
-function applyBlessingAtActionEnd(state: BattleState, unit: BattleUnit): void {
+export function applyBlessingAtActionEnd(
+  state: BattleState,
+  unit: BattleUnit,
+): void {
   const blessing = getBlessingStatusEffect(unit);
 
   if (!blessing) {
@@ -1502,7 +1492,7 @@ function applyBlessingAtActionEnd(state: BattleState, unit: BattleUnit): void {
   );
 }
 
-function applyPoisonStatusAtActionEnd(
+export function applyPoisonStatusAtActionEnd(
   state: BattleState,
   unit: BattleUnit,
 ): void {
@@ -1950,5 +1940,207 @@ function addCommandChangeStatusEffect(input: AddStatusEffectInput): void {
 
   input.state.logs.unshift(
     `${input.target.definition.name} のコマンドが変化した。`,
+  );
+}
+
+function isPursuitStatusParams(
+  params: StatusEffectParams | undefined,
+): params is PursuitStatusParams {
+  return params?.type === "pursuit" && Array.isArray(params.actions);
+}
+
+function isPursuitStatusEffect(
+  statusEffect: BattleStatusEffect,
+): statusEffect is PursuitBattleStatusEffect {
+  return statusEffect.id === "pursuit" && isPursuitStatusParams(statusEffect.params);
+}
+
+export function getPursuitStatusEffects(
+  unit: BattleUnit,
+): PursuitBattleStatusEffect[] {
+  return unit.statusEffects.filter(isPursuitStatusEffect);
+}
+
+function clonePursuitStatusParams(
+  params: PursuitStatusParams,
+): PursuitStatusParams {
+  return {
+    type: "pursuit",
+    actions: params.actions.map(cloneEffectAction),
+    attributes:
+      params.attributes !== undefined ? [...params.attributes] : undefined,
+    stackingMode: params.stackingMode ?? "same_skill",
+    resolvedAttributes:
+      params.resolvedAttributes !== undefined
+        ? [...params.resolvedAttributes]
+        : undefined,
+    sourceSnapshot: params.sourceSnapshot
+      ? { ...params.sourceSnapshot }
+      : undefined,
+  };
+}
+
+function cloneEffectAction(action: EffectAction): EffectAction {
+  switch (action.type) {
+    case "random_action":
+      return {
+        ...action,
+        actions: action.actions.map(cloneEffectAction),
+      };
+    case "conditional_action":
+      return {
+        ...action,
+        conditions: {
+          ...action.conditions,
+          genders: action.conditions.genders
+            ? [...action.conditions.genders]
+            : undefined,
+          attributes: action.conditions.attributes
+            ? [...action.conditions.attributes]
+            : undefined,
+          species: action.conditions.species
+            ? [...action.conditions.species]
+            : undefined,
+          statusEffectIds: action.conditions.statusEffectIds
+            ? [...action.conditions.statusEffectIds]
+            : undefined,
+        },
+        matchedActions: action.matchedActions.map(cloneEffectAction),
+        unmatchedActions: action.unmatchedActions.map(cloneEffectAction),
+      };
+    case "summon":
+      return {
+        ...action,
+        actions: action.actions?.map(cloneEffectAction),
+      };
+    case "apply_status_effect":
+      return {
+        ...action,
+        params: cloneStatusEffectParams(action.params),
+      };
+    default:
+      return { ...action };
+  }
+}
+
+function createPursuitStatusEffect(
+  input: AddStatusEffectInput,
+  params: PursuitStatusParams,
+  duration: number,
+  category: StatusEffectCategory,
+): BattleStatusEffect {
+  return {
+    id: "pursuit",
+    remainingTurns: duration,
+    sourceUnitInstanceId: input.sourceUnitInstanceId,
+    sourceSkillId: input.sourceSkillId,
+    category,
+    params,
+  };
+}
+
+function addPursuitStatusEffect(input: AddStatusEffectInput): void {
+  if (input.sourceSkillId.startsWith("item:")) {
+    input.state.logs.unshift(
+      `${input.target.definition.name} への追撃付与はアイテムからは行えない。`,
+    );
+    return;
+  }
+
+  if (!isPursuitStatusParams(input.params)) {
+    input.state.logs.unshift(
+      `${input.target.definition.name} への追撃付与に必要な実行効果が設定されていません。`,
+    );
+    return;
+  }
+
+  const sourceUnit = getBattleUnitByInstanceId(
+    input.state,
+    input.sourceUnitInstanceId,
+  );
+
+  if (!sourceUnit) {
+    input.state.logs.unshift("追撃を付与する実行者が見つかりません。");
+    return;
+  }
+
+  const duration = Math.max(
+    0,
+    Math.trunc(input.duration ?? getDefaultStatusDuration("pursuit")),
+  );
+  const category = resolveAppliedStatusEffectCategory(
+    "pursuit",
+    input.category,
+  );
+  const stackingMode = input.params.stackingMode ?? "same_skill";
+  const resolvedAttributes =
+    input.sourceSkillAttributes !== undefined
+      ? [...input.sourceSkillAttributes]
+      : skills[input.sourceSkillId]
+        ? [...skills[input.sourceSkillId].attributes]
+        : [];
+  const sourceSnapshot: PursuitSourceSnapshot = {
+    definition: sourceUnit.definition,
+    side: sourceUnit.side,
+    position: sourceUnit.position,
+    itemId: sourceUnit.itemId,
+    maxHp: sourceUnit.maxHp,
+    attack: sourceUnit.attack,
+    speed: sourceUnit.speed,
+  };
+  const params: PursuitStatusParams = {
+    type: "pursuit",
+    actions: input.params.actions.map(cloneEffectAction),
+    attributes:
+      input.params.attributes !== undefined
+        ? [...input.params.attributes]
+        : undefined,
+    stackingMode,
+    resolvedAttributes,
+    sourceSnapshot,
+  };
+
+  if (stackingMode === "always_stack") {
+    input.target.statusEffects.push(
+      createPursuitStatusEffect(input, params, duration, category),
+    );
+    input.state.logs.unshift(
+      `${input.target.definition.name} に追撃が追加された。`,
+    );
+    return;
+  }
+
+  const existing = input.target.statusEffects.find(
+    (statusEffect): statusEffect is PursuitBattleStatusEffect => {
+      return (
+        isPursuitStatusEffect(statusEffect) &&
+        statusEffect.sourceSkillId === input.sourceSkillId
+      );
+    },
+  );
+
+  if (!existing) {
+    input.target.statusEffects.push(
+      createPursuitStatusEffect(input, params, duration, category),
+    );
+    input.state.logs.unshift(
+      `${input.target.definition.name} は追撃を受けた。`,
+    );
+    return;
+  }
+
+  if (duration > existing.remainingTurns) {
+    const before = existing.remainingTurns;
+
+    existing.remainingTurns = duration;
+
+    input.state.logs.unshift(
+      `${input.target.definition.name} の追撃の継続ターンが ${before} から ${duration} に更新された。`,
+    );
+    return;
+  }
+
+  input.state.logs.unshift(
+    `${input.target.definition.name} はすでに追撃を受けている。`,
   );
 }

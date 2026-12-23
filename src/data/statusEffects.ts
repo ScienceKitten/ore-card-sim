@@ -165,4 +165,11 @@ export const statusEffectDefinitions: Record<
     category: "except",
     defaultDuration: 3,
   },
+
+  pursuit: {
+    id: "pursuit",
+    name: "追撃",
+    category: "harmful",
+    defaultDuration: 99,
+  },
 };

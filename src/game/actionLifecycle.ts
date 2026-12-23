@@ -2,10 +2,10 @@ import type { BattleState } from "../types/battle";
 import { getBattleUnitByInstanceId, updateBattleResult } from "./battleQueries";
 import { markUnitAsActed, proceedTurnIfNeeded } from "./turnManager";
 import {
-  applyActionEndStatusEffects,
   canActByStatus,
   getCannotActMessage,
 } from "./statusEffects";
+import { applyActionEndStatusEffects } from "./actionEndEffects";
 
 /**
  * 行動終了共通処理。

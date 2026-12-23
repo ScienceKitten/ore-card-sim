@@ -1,7 +1,13 @@
 import type { SkillCategory, EffectAction } from "./skill";
 import type { BattleStatusEffect } from "../types/battle";
-import type { Attribute, SkillId } from "./common";
-``;
+import type {
+  Attribute,
+  ItemId,
+  Position,
+  SkillId,
+  TeamSide,
+} from "./common";
+import type { UnitDefinition } from "./unit";
 
 export type StatusEffectId =
   | "paralysis"
@@ -27,7 +33,8 @@ export type StatusEffectId =
   | "instant_death_immunity"
   | "immunity"
   | "cover"
-  | "command_change";
+  | "command_change"
+  | "pursuit";
 
 export interface StatusEffectDefinition {
   id: StatusEffectId;
@@ -57,7 +64,8 @@ export type StatusEffectParams =
   | AttackChangeStatusParams
   | SpeedChangeStatusParams
   | DefenseChangeStatusParams
-  | CommandChangeStatusParams;
+  | CommandChangeStatusParams
+  | PursuitStatusParams;
 
 export interface CounterStatusParams {
   type: "counter";
@@ -390,4 +398,59 @@ export type CommandChangeBattleStatusEffect = BattleStatusEffect & {
   params: CommandChangeStatusParams & {
     changedSlots: CommandChangeSlot[];
   };
+};
+
+/**
+ * 追撃を付与した時点の付与者情報。
+ *
+ * 付与者が死亡した後に召喚で同じ枠が置き換えられても、
+ * 追撃のダメージ計算に使う基準ステータスを保持する。
+ */
+export interface PursuitSourceSnapshot {
+  definition: UnitDefinition;
+  side: TeamSide;
+  position: Position;
+  itemId: ItemId | null;
+  maxHp: number;
+  attack: number;
+  speed: number;
+}
+
+export interface PursuitStatusParams {
+  type: "pursuit";
+
+  /**
+   * 行動終了時に所持者へ順番に実行する効果。
+   */
+  actions: EffectAction[];
+
+  /**
+   * ダメージの属性相性に使う属性。
+   *
+   * 未指定時は追撃を付与した技の属性を使う。
+   * 空配列は無属性として扱う。
+   */
+  attributes?: Attribute[];
+
+  /**
+   * 未指定時はsame_skill。
+   */
+  stackingMode?: StatChangeStackingMode;
+
+  /**
+   * 付与時に確定した属性。
+   * 技データでは指定せず、状態異常付与時に生成する。
+   */
+  resolvedAttributes?: Attribute[];
+
+  /**
+   * 付与時の付与者情報。
+   * 技データでは指定せず、状態異常付与時に生成する。
+   */
+  sourceSnapshot?: PursuitSourceSnapshot;
+}
+
+export type PursuitBattleStatusEffect = BattleStatusEffect & {
+  id: "pursuit";
+  params: PursuitStatusParams;
 };

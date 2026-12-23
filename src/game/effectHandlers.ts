@@ -32,7 +32,7 @@ import type {
   TargetingMode,
 } from "../types/skillExecution";
 
-interface EffectContext {
+export interface EffectContext {
   state: BattleState;
   actor: BattleUnit;
 
@@ -55,6 +55,13 @@ interface EffectContext {
    */
   damageResolution: DamageResolutionState;
   targetingMode: TargetingMode;
+
+  /**
+   * 即死成功時の追加ゲージを付与するか。
+   *
+   * 未指定時は付与する。追撃からの即死では付与しない。
+   */
+  grantsInstantDeathSuccessGauge?: boolean;
 }
 
 export function applyEffectAction(
@@ -556,6 +563,7 @@ function applyStatusEffect(
       params,
       sourceUnitInstanceId: context.actor.instanceId,
       sourceSkillId: context.skill.id,
+      sourceSkillAttributes: context.skill.attributes,
       state: context.state,
     });
   }
@@ -885,8 +893,11 @@ function applyInstantDeath(
      *
      * 技由来の即死の場合は、
      * これとは別に死亡確定時のゲージも加算される。
+     * 追撃など、追加ゲージを許可しない実行経路では加算しない。
      */
-    addSpecialGauge(getOwnTeam(context.state, target), 1);
+    if (context.grantsInstantDeathSuccessGauge !== false) {
+      addSpecialGauge(getOwnTeam(context.state, target), 1);
+    }
 
     context.state.logs.unshift(`${target.definition.name}は即死した！`);
   }
