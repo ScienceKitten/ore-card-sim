@@ -22,7 +22,12 @@ import {
 } from './game/statusEffects'
 import type { BattleState, BattleUnit } from './types/battle'
 import type { BattleSetup } from './types/setup'
-import { attributeLabels, speciesLabels } from './types/common'
+import {
+  attributeLabels,
+  genderLabels,
+  positionLabels,
+  speciesLabels,
+} from './types/common'
 import { formatTeamBonusDisplay } from './game/teamBonus'
 import { finishActorTurn } from './game/actionLifecycle'
 import { resolveStartTurnEffects } from './game/startTurnEffect.ts'
@@ -569,7 +574,7 @@ function getStatusEffectColorClass(
 
               <div class="mt-1.5 space-y-0.5 text-[10px] leading-tight text-slate-300 sm:mt-3 sm:space-y-1 sm:text-base">
                 <p>
-                  配置: {{ unit.position }}
+                  配置: {{ positionLabels[unit.position] }}
                 </p>
 
                 <p>
@@ -591,7 +596,7 @@ function getStatusEffectColorClass(
                 <p class="text-slate-400">
                   属性: {{ attributeLabels[unit.definition.attribute] }} /
                   種族: {{ speciesLabels[unit.definition.species] }} /
-                  性別: {{ unit.definition.gender }}
+                  性別: {{ genderLabels[unit.definition.gender] }}
                 </p>
 
                 <p class="text-slate-500">
@@ -672,7 +677,7 @@ function getStatusEffectColorClass(
 
               <div class="mt-1.5 space-y-0.5 text-[10px] leading-tight text-slate-300 sm:mt-3 sm:space-y-1 sm:text-base">
                 <p>
-                  配置: {{ unit.position }}
+                  配置: {{ positionLabels[unit.position] }}
                 </p>
 
                 <p>
@@ -694,7 +699,7 @@ function getStatusEffectColorClass(
                 <p class="text-slate-400">
                   属性: {{ attributeLabels[unit.definition.attribute] }} /
                   種族: {{ speciesLabels[unit.definition.species] }} /
-                  性別: {{ unit.definition.gender }}
+                  性別: {{ genderLabels[unit.definition.gender] }}
                 </p>
 
                 <p class="text-slate-500">

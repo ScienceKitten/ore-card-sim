@@ -35,9 +35,22 @@ export const attributeOrder: Attribute[] = [
 
 export type Gender = "male" | "female" | "none" | "unknown";
 
+export const genderLabels: Record<Gender, string> = {
+  male: "男性",
+  female: "女性",
+  none: "無性",
+  unknown: "不明",
+};
+
 export type TeamSide = "ally" | "enemy";
 
 export type Position = "leader" | "left" | "right";
+
+export const positionLabels: Record<Position, string> = {
+  leader: "リーダー",
+  left: "左",
+  right: "右",
+};
 
 export type UnitId = string;
 

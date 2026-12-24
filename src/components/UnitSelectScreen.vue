@@ -2,10 +2,13 @@
 import { computed, reactive, ref } from 'vue'
 import { attributeOrder, type Attribute, type ItemId, type Position, type UnitId } from '../types/common'
 import type { UnitDefinition } from '../types/unit'
-import type { BattleSetup } from '../types/setup'
+import type { BattleSetup, TeamSelection } from '../types/setup'
 import type { ItemDefinition } from "../types/item";
 import { statusEffectDefinitions } from '../data/statusEffects';
+import { teamPresets } from '../data/teamPresets';
+import type { TeamPreset } from '../types/teamPreset';
 import UnitPickerModal from './UnitPickerModal.vue';
+import TeamPresetModal from './TeamPresetModal.vue';
 
 const props = defineProps<{
   units: UnitDefinition[];
@@ -65,69 +68,89 @@ const unitAttributeTextColors: Partial<
   earth: '#fbbf24',
 }
 
-function createDefaultSetup(): BattleSetup {
-  const allyLeader =
-    props.units[0]?.id ?? "";
-
-  const allyLeft =
+function createFallbackTeamSelection(
+  side: 'ally' | 'enemy',
+): TeamSelection {
+  const firstUnitId =
+    props.units[0]?.id ?? '';
+  const secondUnitId =
     props.units[1]?.id ??
-    allyLeader;
-
-  const allyRight =
+    firstUnitId;
+  const thirdUnitId =
     props.units[2]?.id ??
-    allyLeader;
+    firstUnitId;
 
-  const enemyLeader =
-    props.units[2]?.id ??
-    allyLeader;
-
-  const enemyLeft =
-    props.units[1]?.id ??
-    allyLeader;
-
-  const enemyRight =
-    props.units[0]?.id ?? "";
+  const leader =
+    side === 'ally'
+      ? firstUnitId
+      : thirdUnitId;
+  const left = secondUnitId;
+  const right =
+    side === 'ally'
+      ? thirdUnitId
+      : firstUnitId;
 
   return {
-    ally: {
-      leader: allyLeader,
-      left: allyLeft,
-      right: allyRight,
-      items: {
-        leader:
-          getInitialItemIdForUnit(
-            allyLeader,
-          ),
-        left:
-          getInitialItemIdForUnit(
-            allyLeft,
-          ),
-        right:
-          getInitialItemIdForUnit(
-            allyRight,
-          ),
-      },
+    leader,
+    left,
+    right,
+    items: {
+      leader:
+        getInitialItemIdForUnit(
+          leader,
+        ),
+      left:
+        getInitialItemIdForUnit(
+          left,
+        ),
+      right:
+        getInitialItemIdForUnit(
+          right,
+        ),
     },
+  };
+}
 
-    enemy: {
-      leader: enemyLeader,
-      left: enemyLeft,
-      right: enemyRight,
-      items: {
-        leader:
-          getInitialItemIdForUnit(
-            enemyLeader,
-          ),
-        left:
-          getInitialItemIdForUnit(
-            enemyLeft,
-          ),
-        right:
-          getInitialItemIdForUnit(
-            enemyRight,
-          ),
-      },
+function createPresetTeamSelection(
+  preset: TeamPreset,
+): TeamSelection {
+  const team: TeamSelection = {
+    leader: '',
+    left: '',
+    right: '',
+    items: {
+      leader: null,
+      left: null,
+      right: null,
     },
+  };
+
+  for (const position of positions) {
+    const key = position.key;
+
+    team[key] =
+      preset.members[key].unitId;
+    team.items[key] =
+      resolvePresetItemId(preset, key);
+  }
+
+  return team;
+}
+
+function createDefaultSetup(): BattleSetup {
+  const allyPreset = teamPresets[0];
+  const enemyPreset = teamPresets[1];
+
+  return {
+    ally:
+      allyPreset
+        ? createPresetTeamSelection(allyPreset)
+        : createFallbackTeamSelection('ally'),
+
+    enemy:
+      enemyPreset
+        ? createPresetTeamSelection(enemyPreset)
+        : createFallbackTeamSelection('enemy'),
 
     reelProbabilityBiasEnabled:
       true,
@@ -181,6 +204,20 @@ const unitPickerTarget = ref<{
 
 const unitPickerAttribute = ref<Attribute | null>(null)
 
+const presetPickerSide = ref<'ally' | 'enemy' | null>(null)
+
+const presetPickerTitle = computed(() => {
+  const side = presetPickerSide.value
+
+  if (!side) {
+    return ''
+  }
+
+  const sideLabel = side === 'ally' ? '味方' : '敵'
+
+  return `プリセットチームを選択（${sideLabel}）`
+})
+
 const unitPickerTitle = computed(() => {
   const target = unitPickerTarget.value
 
@@ -219,6 +256,55 @@ function openUnitPicker(
 
 function closeUnitPicker(): void {
   unitPickerTarget.value = null
+}
+
+function openTeamPresetPicker(side: 'ally' | 'enemy'): void {
+  presetPickerSide.value = side
+}
+
+function closeTeamPresetPicker(): void {
+  presetPickerSide.value = null
+}
+
+function resolvePresetItemId(
+  preset: TeamPreset,
+  position: Position,
+): ItemId | null {
+  const member = preset.members[position]
+
+  if (
+    member.itemId !== undefined &&
+    props.items.some((item) => {
+      return item.id === member.itemId
+    })
+  ) {
+    return member.itemId
+  }
+
+  return getInitialItemIdForUnit(member.unitId)
+}
+
+function handleTeamPresetSelected(presetId: string): void {
+  const side = presetPickerSide.value
+
+  if (!side) {
+    return
+  }
+
+  const preset =
+    teamPresets.find((candidate) => {
+      return candidate.id === presetId
+    })
+
+  if (!preset) {
+    presetPickerSide.value = null
+    return
+  }
+
+  selected[side] =
+    createPresetTeamSelection(preset)
+
+  presetPickerSide.value = null
 }
 
 function handleUnitSelected(unitId: UnitId): void {
@@ -463,9 +549,19 @@ function getItemStatusDescription(
 
       <div class="grid grid-cols-2 gap-2 sm:gap-6">
         <section class="rounded-2xl border border-blue-800 bg-slate-900 p-2 sm:p-5">
-          <h2 class="mb-2 text-base font-bold text-blue-300 sm:mb-4 sm:text-2xl">
-            味方チーム
-          </h2>
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:gap-2">
+            <h2 class="text-base font-bold text-blue-300 sm:text-2xl">
+              味方チーム
+            </h2>
+
+            <button
+              type="button"
+              class="shrink-0 rounded-lg border border-blue-700 bg-blue-950 px-2 py-1 text-[10px] font-bold text-blue-100 transition hover:border-blue-500 hover:bg-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:px-3 sm:py-1.5 sm:text-sm"
+              @click="openTeamPresetPicker('ally')"
+            >
+              プリセットチーム
+            </button>
+          </div>
 
           <div class="space-y-2 sm:space-y-4">
             <div v-for="position in positions" :key="position.key"
@@ -542,9 +638,19 @@ function getItemStatusDescription(
         </section>
 
         <section class="rounded-2xl border border-red-800 bg-slate-900 p-2 sm:p-5">
-          <h2 class="mb-2 text-base font-bold text-red-300 sm:mb-4 sm:text-2xl">
-            敵チーム
-          </h2>
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:gap-2">
+            <h2 class="text-base font-bold text-red-300 sm:text-2xl">
+              敵チーム
+            </h2>
+
+            <button
+              type="button"
+              class="shrink-0 rounded-lg border border-red-700 bg-red-950 px-2 py-1 text-[10px] font-bold text-red-100 transition hover:border-red-500 hover:bg-red-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 sm:px-3 sm:py-1.5 sm:text-sm"
+              @click="openTeamPresetPicker('enemy')"
+            >
+              プリセットチーム
+            </button>
+          </div>
 
           <div class="space-y-2 sm:space-y-4">
             <div v-for="position in positions" :key="position.key"
@@ -665,6 +771,17 @@ function getItemStatusDescription(
       @select="handleUnitSelected"
       @close="closeUnitPicker"
       @attribute-change="unitPickerAttribute = $event"
+    />
+
+    <TeamPresetModal
+      v-if="presetPickerSide"
+      :presets="teamPresets"
+      :units="units"
+      :items="items"
+      :title="presetPickerTitle"
+      :attribute-colors="unitAttributeTextColors"
+      @select="handleTeamPresetSelected"
+      @close="closeTeamPresetPicker"
     />
   </main>
 </template>
