@@ -799,6 +799,44 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+  shiny_crocidolite_breath: {
+    id: "shiny_crocidolite_breath",
+    name: "シャイニークロシドライトブレス",
+    attributes: ["water"],
+    category: "breath",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1.6,
+          },
+        ],
+      },
+    ],
+  },
+  shining_impact: {
+    id: "shining_impact",
+    name: "シャイニング・インパクト",
+    attributes: ["none"],
+    category: "magic",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1.89,
+          },
+          {
+            type: "remove_status_effect",
+            categories: ["benefit"],
+          },
+        ],
+      },
+    ],
+  },
 
   fire_breath: {
     id: "fire_breath",

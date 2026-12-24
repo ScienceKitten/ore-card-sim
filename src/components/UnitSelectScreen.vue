@@ -349,34 +349,8 @@ function applyDefaultItemForSelectedUnit(
   const unitId =
     selected[side][position];
 
-  const unit =
-    props.units.find((candidate) => {
-      return candidate.id === unitId;
-    });
-
-  /**
-   * defaultItemIdが未定義なら、
-   * 現在のアイテム選択を変更しない。
-   */
-  if (
-    !unit ||
-    unit.defaultItemId === undefined
-  ) {
-    return;
-  }
-
-  const itemExists =
-    props.items.some((item) => {
-      return (
-        item.id ===
-        unit.defaultItemId
-      );
-    });
-
   selected[side].items[position] =
-    itemExists
-      ? unit.defaultItemId
-      : null;
+    getInitialItemIdForUnit(unitId);
 }
 
 function getItemById(

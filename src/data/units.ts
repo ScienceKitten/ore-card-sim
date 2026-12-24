@@ -99,6 +99,30 @@ export const units: UnitDefinition[] = [
     specialSkillId: "xeno_impact",
   },
   {
+    id: "crocido_xeno_dragon",
+    name: "クロシド・ゼノドラゴン",
+    maxHp: 388,
+    attack: 78,
+    speed: 57,
+    species: "dragon",
+    attribute: "water",
+    gender: "none",
+    reels: [
+      ["attack", "reel_up", "reel_up", "reel_up", "reel_up", "reel_up"],
+      ["attack", "reel_up", "reel_up", "reel_up", "reel_up", "reel_up"],
+      ["miss", "reel_up", "reel_up", "reel_up", "reel_up", "reel_up"],
+      [
+        "attack",
+        "shiny_crocidolite_breath",
+        "shiny_crocidolite_breath",
+        "shiny_crocidolite_breath",
+        "shiny_crocidolite_breath",
+        "shiny_crocidolite_breath",
+      ],
+    ],
+    specialSkillId: "shining_impact",
+  },
+  {
     id: "slime_mana",
     name: "スライム・マナ",
     maxHp: 252,
@@ -274,7 +298,6 @@ export const units: UnitDefinition[] = [
     gender: "none",
     reels: [["cover", "cover", "cover", "cover", "cover", "cover"]],
     specialSkillId: "flash_flood_gun",
-    defaultItemId: "heavy_sword",
   },
   {
     id: "dracomachina",
@@ -331,6 +354,7 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "devastator_zeta_flare",
+    defaultItemId: "heavy_sword",
   },
   {
     id: "slime_devil",
