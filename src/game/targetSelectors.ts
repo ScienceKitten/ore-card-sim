@@ -2,11 +2,12 @@ import type { BattleState, BattleUnit } from "../types/battle";
 import type { TargetSelector } from "../types/skill";
 import { randomChoice } from "../utils/random";
 import {
-  getAliveUnits,
   getAllBattleUnits,
   getOpponentTeam,
   getOwnTeam,
+  getTargetableUnits,
 } from "./battleQueries";
+import { isTargetableUnit } from "./battleCapability";
 import type { TargetingMode } from "../types/skillExecution";
 
 /**
@@ -62,13 +63,20 @@ export function getSelectableTargets(
   state: BattleState,
   actor: BattleUnit,
   targetSelector: TargetSelector,
+  canTargetPetrified = false,
 ): BattleUnit[] {
   switch (targetSelector.type) {
     case "single_enemy":
-      return getAliveUnits(getOpponentTeam(state, actor).units);
+      return getTargetableUnits(
+        getOpponentTeam(state, actor).units,
+        canTargetPetrified,
+      );
 
     case "single_ally": {
-      const allies = getAliveUnits(getOwnTeam(state, actor).units);
+      const allies = getTargetableUnits(
+        getOwnTeam(state, actor).units,
+        canTargetPetrified,
+      );
 
       return filterSelfFromCandidates(
         allies,
@@ -95,16 +103,23 @@ export function selectTargetsAutomatically(
   state: BattleState,
   actor: BattleUnit,
   targetSelector: TargetSelector,
+  canTargetPetrified = false,
 ): BattleUnit[] {
   switch (targetSelector.type) {
     case "single_enemy": {
-      const enemies = getAliveUnits(getOpponentTeam(state, actor).units);
+      const enemies = getTargetableUnits(
+        getOpponentTeam(state, actor).units,
+        canTargetPetrified,
+      );
 
       return enemies.length > 0 ? [randomChoice(enemies)] : [];
     }
 
     case "single_ally": {
-      const aliveAllies = getAliveUnits(getOwnTeam(state, actor).units);
+      const aliveAllies = getTargetableUnits(
+        getOwnTeam(state, actor).units,
+        canTargetPetrified,
+      );
 
       const candidates = filterSelfFromCandidates(
         aliveAllies,
@@ -116,10 +131,16 @@ export function selectTargetsAutomatically(
     }
 
     case "all_enemies":
-      return getAliveUnits(getOpponentTeam(state, actor).units);
+      return getTargetableUnits(
+        getOpponentTeam(state, actor).units,
+        canTargetPetrified,
+      );
 
     case "all_allies": {
-      const aliveAllies = getAliveUnits(getOwnTeam(state, actor).units);
+      const aliveAllies = getTargetableUnits(
+        getOwnTeam(state, actor).units,
+        canTargetPetrified,
+      );
 
       return filterSelfFromCandidates(
         aliveAllies,
@@ -129,13 +150,15 @@ export function selectTargetsAutomatically(
     }
 
     case "follower_enemies":
-      return getAliveUnits(
+      return getTargetableUnits(
         getFollowerUnits(getOpponentTeam(state, actor).units),
+        canTargetPetrified,
       );
 
     case "follower_allies": {
-      const followers = getAliveUnits(
+      const followers = getTargetableUnits(
         getFollowerUnits(getOwnTeam(state, actor).units),
+        canTargetPetrified,
       );
 
       return filterSelfFromCandidates(
@@ -146,7 +169,10 @@ export function selectTargetsAutomatically(
     }
 
     case "all_units": {
-      const aliveUnits = getAliveUnits(getAllBattleUnits(state));
+      const aliveUnits = getTargetableUnits(
+        getAllBattleUnits(state),
+        canTargetPetrified,
+      );
 
       return filterSelfFromCandidates(
         aliveUnits,
@@ -156,7 +182,10 @@ export function selectTargetsAutomatically(
     }
 
     case "random_enemies": {
-      const enemies = getAliveUnits(getOpponentTeam(state, actor).units);
+      const enemies = getTargetableUnits(
+        getOpponentTeam(state, actor).units,
+        canTargetPetrified,
+      );
 
       return selectRandomTargets(
         enemies,
@@ -166,10 +195,13 @@ export function selectTargetsAutomatically(
     }
 
     case "self":
-      return actor.currentHp > 0 ? [actor] : [];
+      return isTargetableUnit(actor, canTargetPetrified) ? [actor] : [];
 
     case "random_all_units": {
-      const aliveUnits = getAliveUnits(getAllBattleUnits(state));
+      const aliveUnits = getTargetableUnits(
+        getAllBattleUnits(state),
+        canTargetPetrified,
+      );
 
       const candidates = filterSelfFromCandidates(
         aliveUnits,
@@ -185,7 +217,10 @@ export function selectTargetsAutomatically(
     }
 
     case "random_allies": {
-      const aliveAllies = getAliveUnits(getOwnTeam(state, actor).units);
+      const aliveAllies = getTargetableUnits(
+        getOwnTeam(state, actor).units,
+        canTargetPetrified,
+      );
 
       const candidates = filterSelfFromCandidates(
         aliveAllies,
@@ -477,21 +512,33 @@ export function hasAvailableTargets(
   state: BattleState,
   actor: BattleUnit,
   targetSelector: TargetSelector,
+  canTargetPetrified = false,
 ): boolean {
   switch (targetSelector.type) {
     case "single_enemy":
     case "all_enemies":
-      return getAliveUnits(getOpponentTeam(state, actor).units).length > 0;
+      return (
+        getTargetableUnits(
+          getOpponentTeam(state, actor).units,
+          canTargetPetrified,
+        ).length > 0
+      );
 
     case "random_enemies":
       return (
         targetSelector.count > 0 &&
-        getAliveUnits(getOpponentTeam(state, actor).units).length > 0
+        getTargetableUnits(
+          getOpponentTeam(state, actor).units,
+          canTargetPetrified,
+        ).length > 0
       );
 
     case "single_ally":
     case "all_allies": {
-      const allies = getAliveUnits(getOwnTeam(state, actor).units);
+      const allies = getTargetableUnits(
+        getOwnTeam(state, actor).units,
+        canTargetPetrified,
+      );
 
       const candidates = filterSelfFromCandidates(
         allies,
@@ -504,14 +551,16 @@ export function hasAvailableTargets(
 
     case "follower_enemies":
       return (
-        getAliveUnits(
+        getTargetableUnits(
           getFollowerUnits(getOpponentTeam(state, actor).units),
+          canTargetPetrified,
         ).length > 0
       );
 
     case "follower_allies": {
-      const followers = getAliveUnits(
+      const followers = getTargetableUnits(
         getFollowerUnits(getOwnTeam(state, actor).units),
+        canTargetPetrified,
       );
 
       return (
@@ -524,7 +573,10 @@ export function hasAvailableTargets(
     }
 
     case "all_units": {
-      const allUnits = getAliveUnits(getAllBattleUnits(state));
+      const allUnits = getTargetableUnits(
+        getAllBattleUnits(state),
+        canTargetPetrified,
+      );
 
       const candidates = filterSelfFromCandidates(
         allUnits,
@@ -540,7 +592,10 @@ export function hasAvailableTargets(
         return false;
       }
 
-      const allies = getAliveUnits(getOwnTeam(state, actor).units);
+      const allies = getTargetableUnits(
+        getOwnTeam(state, actor).units,
+        canTargetPetrified,
+      );
 
       const candidates = filterSelfFromCandidates(
         allies,
@@ -556,7 +611,10 @@ export function hasAvailableTargets(
         return false;
       }
 
-      const allUnits = getAliveUnits(getAllBattleUnits(state));
+      const allUnits = getTargetableUnits(
+        getAllBattleUnits(state),
+        canTargetPetrified,
+      );
 
       const candidates = filterSelfFromCandidates(
         allUnits,
@@ -568,7 +626,7 @@ export function hasAvailableTargets(
     }
 
     case "self":
-      return actor.currentHp > 0;
+      return isTargetableUnit(actor, canTargetPetrified);
 
     /**
      * 対象なし効果は、そもそも対象を必要としないため

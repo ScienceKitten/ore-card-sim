@@ -39,6 +39,13 @@ export interface SkillDefinition {
 export interface SkillEffect {
   target: TargetSelector;
   actions: EffectAction[];
+
+  /**
+   * 石化中のユニットを対象選択・ランダム選択の候補に含めるか。
+   *
+   * 未指定時は false として扱う。
+   */
+  canTargetPetrified?: boolean;
 }
 
 export type TargetSelector =

@@ -172,4 +172,11 @@ export const statusEffectDefinitions: Record<
     category: "harmful",
     defaultDuration: 99,
   },
+
+  petrification: {
+    id: "petrification",
+    name: "石化",
+    category: "harmful",
+    defaultDuration: 99,
+  },
 };

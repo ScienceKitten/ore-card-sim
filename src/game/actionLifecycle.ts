@@ -6,6 +6,7 @@ import {
   getCannotActMessage,
 } from "./statusEffects";
 import { applyActionEndStatusEffects } from "./actionEndEffects";
+import { isBattleCapable, isPetrified } from "./battleCapability";
 
 /**
  * 行動終了共通処理。
@@ -23,6 +24,12 @@ export function finishActorTurn(
     return;
   }
 
+  if (actor && isPetrified(actor)) {
+    state.extraActionQueue = state.extraActionQueue.filter((queuedId) => {
+      return queuedId !== actorInstanceId;
+    });
+  }
+
   const extraActionIndex = state.extraActionQueue.indexOf(actorInstanceId);
 
   // 再行動予約がある場合は、再行動の前に勝敗を判定する。
@@ -38,7 +45,7 @@ export function finishActorTurn(
     // この場合、毒ダメージ・状態異常ターン消費などの「行動終了時処理」は行わない。
     state.extraActionQueue.splice(extraActionIndex, 1);
 
-    if (actor && actor.currentHp > 0) {
+    if (actor && isBattleCapable(actor)) {
       state.activeUnitInstanceId = actorInstanceId;
 
       state.logs.unshift(`${actor.definition.name} は続けて行動する！`);
@@ -56,7 +63,7 @@ export function finishActorTurn(
 
   // ここまで来た場合だけ、正式な行動終了として扱う。
   // 再行動が残っていない最後の行動後、または再行動できない場合に実行される。
-  if (actor) {
+  if (actor && !isPetrified(actor)) {
     applyActionEndStatusEffects(state, actor);
   }
 
@@ -85,6 +92,17 @@ export function resolveUnableToActActiveUnits(state: BattleState): void {
 
     if (!actor) return;
     if (actor.currentHp <= 0) return;
+
+    if (isPetrified(actor)) {
+      updateBattleResult(state);
+
+      if (state.result.status !== "in_progress") {
+        return;
+      }
+
+      proceedTurnIfNeeded(state);
+      continue;
+    }
 
     if (canActByStatus(actor)) {
       return;

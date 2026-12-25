@@ -2,13 +2,10 @@ import type { BattleState, BattleUnit } from "../types/battle";
 import { addSpecialGauge } from "./battleQueries";
 import { getEffectiveSpeed } from "./statChanges";
 import { hasStatusEffect } from "./statusEffects";
+import { isBattleCapable } from "./battleCapability";
 
 export function getAllBattleUnits(state: BattleState): BattleUnit[] {
   return [...state.allyTeam.units, ...state.enemyTeam.units];
-}
-
-export function isAlive(unit: BattleUnit): boolean {
-  return unit.currentHp > 0;
 }
 
 export function hasActedThisTurn(
@@ -25,7 +22,7 @@ function pickRandom<T>(items: T[]): T {
 
 export function findNextActor(state: BattleState): BattleUnit | null {
   const candidates = getAllBattleUnits(state).filter((unit) => {
-    return isAlive(unit) && !hasActedThisTurn(state, unit);
+    return isBattleCapable(unit) && !hasActedThisTurn(state, unit);
   });
 
   if (candidates.length === 0) {

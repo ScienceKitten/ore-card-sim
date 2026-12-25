@@ -11,6 +11,7 @@ import {
   getChargedAttackStatusEffect,
   removeStatusEffectInstance,
 } from "./statusEffects";
+import { isBattleCapable } from "./battleCapability";
 
 export interface ApplyBattleDamageInput {
   state: BattleState;
@@ -274,9 +275,17 @@ export function createDamageResolutionState(
 
   return {
     initiallyAliveUnitInstanceIds,
+    /**
+     * 倍率式の残存数には、石化中ユニットを含めない。
+     * 一方、直接効果の対象になり得るHP>0集合には含める。
+     */
     initiallyAliveUnitCounts: {
-      ally: initiallyAliveUnits.filter((unit) => unit.side === "ally").length,
-      enemy: initiallyAliveUnits.filter((unit) => unit.side === "enemy").length,
+      ally: initiallyAliveUnits.filter((unit) => {
+        return unit.side === "ally" && isBattleCapable(unit);
+      }).length,
+      enemy: initiallyAliveUnits.filter((unit) => {
+        return unit.side === "enemy" && isBattleCapable(unit);
+      }).length,
     },
     pendingDefeatUnitInstanceIds: new Set<string>(),
     defeatGaugeEligibleUnitInstanceIds: new Set<string>(),

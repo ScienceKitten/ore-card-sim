@@ -34,7 +34,8 @@ export type StatusEffectId =
   | "immunity"
   | "cover"
   | "command_change"
-  | "pursuit";
+  | "pursuit"
+  | "petrification";
 
 export interface StatusEffectDefinition {
   id: StatusEffectId;

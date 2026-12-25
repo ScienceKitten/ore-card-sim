@@ -4,6 +4,7 @@ import type { BattleSetup, TeamSelection } from "../types/setup";
 import type { BattleState, BattleTeam, BattleUnit } from "../types/battle";
 import type { StatBonus } from "../types/teamBonus";
 import { findNextActor } from "./turnManager";
+import { updateBattleResult } from "./battleQueries";
 import {
   formatStatBonus,
   getTeamBonusResults,
@@ -152,6 +153,12 @@ export function createBattleState(
    * 行動者決定前に開始時状態異常を付与する。
    */
   applyInitialItemStatusEffects(state, items);
+
+  updateBattleResult(state);
+
+  if (state.result.status !== "in_progress") {
+    return state;
+  }
 
   const firstActor = findNextActor(state);
 

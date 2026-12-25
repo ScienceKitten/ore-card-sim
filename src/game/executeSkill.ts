@@ -61,6 +61,7 @@ import { randomChoice, rollChance } from "../utils/random";
 import { finalizeDeferredPendingDefeats } from "./battleDamage";
 import { createSummonedBattleUnit } from "./createBattleState";
 import { getEffectiveReel } from "./commandChange";
+import { isPetrified } from "./battleCapability";
 
 export function executeRandomReelSkill(
   state: BattleState,
@@ -401,7 +402,12 @@ function executeEffectsFromIndex(
       if (
         executionInfo.targetingMode === "reverse_team" &&
         isAffectedByTargetingMode &&
-        !hasAvailableTargets(state, actor, effectiveTargetSelector)
+        !hasAvailableTargets(
+          state,
+          actor,
+          effectiveTargetSelector,
+          effect.canTargetPetrified === true,
+        )
       ) {
         const confusionSuccess = Math.random() < 0.3;
 
@@ -450,6 +456,7 @@ function executeEffectsFromIndex(
         state,
         actor,
         effectiveTargetSelector,
+        effect.canTargetPetrified === true,
       );
 
       if (selectableTargets.length === 0) {
@@ -507,6 +514,7 @@ function executeEffectsFromIndex(
       state,
       actor,
       effectiveTargetSelector,
+      effect.canTargetPetrified === true,
     );
 
     /**
@@ -1185,6 +1193,7 @@ function findSummonSlot(
       return (
         unit.position === position &&
         unit.currentHp <= 0 &&
+        !isPetrified(unit) &&
         !executionInfo.damageResolution.pendingDefeatUnitInstanceIds.has(
           unit.instanceId,
         )

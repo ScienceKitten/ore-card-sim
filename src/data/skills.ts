@@ -2910,8 +2910,8 @@ export const skills: Record<string, SkillDefinition> = {
             multiplier: 2.2,
           },
           {
-            type: "reduce_hp_rate",
-            rate: 1,
+            type: "apply_status_effect",
+            statusEffectId: "petrification",
             chance: 0.1,
           },
         ],
@@ -3729,8 +3729,8 @@ export const skills: Record<string, SkillDefinition> = {
             multiplier: 1.3,
           },
           {
-            type: "reduce_hp_rate",
-            rate: 1,
+            type: "apply_status_effect",
+            statusEffectId: "petrification",
             chance: 0.25,
           },
         ],

@@ -1,6 +1,7 @@
 import type { BattleState, BattleTeam, BattleUnit } from "../types/battle";
 import type { TargetTeam, TeamSide } from "../types/common";
 import type { TargetingMode } from "../types/skillExecution";
+import { isBattleCapable, isTargetableUnit } from "./battleCapability";
 
 export function getAllBattleUnits(state: BattleState): BattleUnit[] {
   return [...state.allyTeam.units, ...state.enemyTeam.units];
@@ -37,8 +38,13 @@ export function getOpponentTeam(
   return actor.side === "ally" ? state.enemyTeam : state.allyTeam;
 }
 
-export function getAliveUnits(units: BattleUnit[]): BattleUnit[] {
-  return units.filter((unit) => unit.currentHp > 0);
+export function getTargetableUnits(
+  units: BattleUnit[],
+  canTargetPetrified = false,
+): BattleUnit[] {
+  return units.filter((unit) => {
+    return isTargetableUnit(unit, canTargetPetrified);
+  });
 }
 
 export function addSpecialGauge(team: BattleTeam, amount: number): void {
@@ -50,8 +56,8 @@ export function setSpecialGauge(team: BattleTeam, value: number): void {
 }
 
 export function updateBattleResult(state: BattleState): void {
-  const allyAlive = state.allyTeam.units.some((unit) => unit.currentHp > 0);
-  const enemyAlive = state.enemyTeam.units.some((unit) => unit.currentHp > 0);
+  const allyAlive = state.allyTeam.units.some(isBattleCapable);
+  const enemyAlive = state.enemyTeam.units.some(isBattleCapable);
 
   if (!allyAlive && !enemyAlive) {
     state.result = { status: "draw" };

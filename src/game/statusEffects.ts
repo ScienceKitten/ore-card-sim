@@ -24,6 +24,7 @@ import type {
 } from "../types/statusEffect";
 import { statusEffectDefinitions } from "../data/statusEffects";
 import { getBattleUnitByInstanceId, getOwnTeam } from "./battleQueries";
+import { isBattleCapable, isPetrified } from "./battleCapability";
 import type {
   EffectAction,
   SkillCategory,
@@ -110,6 +111,25 @@ export interface AddStatusEffectInput {
  * 同じ状態異常がすでにある場合は、残りターン数が長い方を採用する。
  */
 export function addStatusEffect(input: AddStatusEffectInput): void {
+  /**
+   * 石化中は、既に石化している場合も含めて
+   * 新たな状態異常を付与しない。
+   */
+  if (isPetrified(input.target)) {
+    input.state.logs.unshift(
+      input.statusEffectId === "petrification"
+        ? `${input.target.definition.name} はすでに石化している。`
+        : `${input.target.definition.name} は石化しているため、${getStatusEffectName(input.statusEffectId)}にならなかった。`,
+    );
+
+    return;
+  }
+
+  if (input.statusEffectId === "petrification") {
+    addPetrificationStatusEffect(input);
+    return;
+  }
+
   /**
    * 加護をアンデッドへ付与する場合、
    * 継続2ターンの呪いへ変換する。
@@ -272,6 +292,53 @@ export function addStatusEffect(input: AddStatusEffectInput): void {
         return unitInstanceId !== input.target.instanceId;
       });
   }
+}
+
+function addPetrificationStatusEffect(input: AddStatusEffectInput): void {
+  const target = input.target;
+
+  const duration =
+    input.duration ?? getDefaultStatusDuration("petrification");
+
+  const category = resolveAppliedStatusEffectCategory(
+    "petrification",
+    input.category,
+  );
+
+  const hadOtherStatusEffects = target.statusEffects.length > 0;
+
+  /**
+   * 石化時は、分類を問わず既存の状態異常をすべて解除する。
+   *
+   * 呪いの期限切れなど、解除に伴う効果は発生させない。
+   */
+  target.statusEffects = [];
+
+  target.statusEffects.push({
+    id: "petrification",
+    remainingTurns: duration,
+    sourceUnitInstanceId: input.sourceUnitInstanceId,
+    sourceSkillId: input.sourceSkillId,
+    category,
+    params: undefined,
+  });
+
+  /**
+   * 石化した時点で未実行の再行動予約は破棄する。
+   */
+  input.state.extraActionQueue = input.state.extraActionQueue.filter(
+    (unitInstanceId) => {
+      return unitInstanceId !== target.instanceId;
+    },
+  );
+
+  if (hadOtherStatusEffects) {
+    input.state.logs.unshift(
+      `${target.definition.name} のほかの状態異常は石化により解除された。`,
+    );
+  }
+
+  input.state.logs.unshift(`${target.definition.name} は石化した。`);
 }
 
 function applyPoisonLikeEffect(
@@ -1015,7 +1082,7 @@ function hasOtherAliveTeammate(
   target: BattleUnit,
 ): boolean {
   return getOwnTeam(state, target).units.some((unit) => {
-    return unit.instanceId !== target.instanceId && unit.currentHp > 0;
+    return unit.instanceId !== target.instanceId && isBattleCapable(unit);
   });
 }
 

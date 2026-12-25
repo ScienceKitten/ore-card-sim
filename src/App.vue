@@ -31,6 +31,7 @@ import {
 import { formatTeamBonusDisplay } from './game/teamBonus'
 import { finishActorTurn } from './game/actionLifecycle'
 import { resolveStartTurnEffects } from './game/startTurnEffect.ts'
+import { isPetrified } from './game/battleCapability'
 import { items } from "./data/items";
 import {
   getEffectiveAttack,
@@ -103,6 +104,7 @@ const activeUnit = computed<BattleUnit | null>(() => {
 
 const activeUnitCanAct = computed(() => {
   if (!activeUnit.value) return false
+  if (isPetrified(activeUnit.value)) return false
 
   // 麻痺など、ユニット自体が行動不能な状態異常を先に見る
   if (!canActByStatus(activeUnit.value)) {
@@ -462,6 +464,7 @@ function getSkillName(
 
 import type {
   StatusEffectCategory,
+  StatusEffectId,
 } from "./types/statusEffect";
 
 /**
@@ -469,7 +472,12 @@ import type {
  */
 function getStatusEffectColorClass(
   category?: StatusEffectCategory,
+  statusEffectId?: StatusEffectId,
 ): string {
+  if (statusEffectId === "petrification") {
+    return "border border-slate-400 bg-slate-600 text-slate-100";
+  }
+
   switch (category) {
     case "harmful":
       return "border border-red-700 bg-red-950 text-red-200";
@@ -533,9 +541,13 @@ function getStatusEffectColorClass(
 
           <div class="space-y-1.5 sm:space-y-3">
             <div v-for="unit in battleState.allyTeam.units" :key="unit.instanceId"
-              class="rounded-xl border border-slate-700 bg-slate-950 p-1.5 sm:p-4" :class="{
+              class="rounded-xl border border-slate-700 p-1.5 sm:p-4" :class="{
                 'border-yellow-400 ring-2 ring-yellow-400':
                   unit.instanceId === battleState.activeUnitInstanceId,
+                'bg-slate-700':
+                  isPetrified(unit),
+                'bg-slate-950':
+                  !isPetrified(unit),
                 'opacity-50':
                   unit.currentHp <= 0,
               }">
@@ -556,7 +568,7 @@ function getStatusEffectColorClass(
                     <span v-for="(statusEffect, statusIndex) in unit.statusEffects"
                       :key="`${statusEffect.id}-${statusEffect.sourceSkillId}-${statusIndex}`"
                       class="rounded-full px-1 py-0 text-[8px] font-bold sm:px-2 sm:py-0.5 sm:text-xs"
-                      :class="getStatusEffectColorClass(statusEffect.category)">
+                      :class="getStatusEffectColorClass(statusEffect.category, statusEffect.id)">
                       {{ getStatusEffectName(statusEffect.id)
                       }}{{ getStatusEffectValueText(statusEffect)
                       }}-{{ getSkillName(statusEffect.sourceSkillId) }}（{{
@@ -636,9 +648,13 @@ function getStatusEffectColorClass(
 
           <div class="space-y-1.5 sm:space-y-3">
             <div v-for="unit in battleState.enemyTeam.units" :key="unit.instanceId"
-              class="rounded-xl border border-slate-700 bg-slate-950 p-1.5 sm:p-4" :class="{
+              class="rounded-xl border border-slate-700 p-1.5 sm:p-4" :class="{
                 'border-yellow-400 ring-2 ring-yellow-400':
                   unit.instanceId === battleState.activeUnitInstanceId,
+                'bg-slate-700':
+                  isPetrified(unit),
+                'bg-slate-950':
+                  !isPetrified(unit),
                 'opacity-50':
                   unit.currentHp <= 0,
               }">
@@ -659,7 +675,7 @@ function getStatusEffectColorClass(
                     <span v-for="(statusEffect, statusIndex) in unit.statusEffects"
                       :key="`${statusEffect.id}-${statusEffect.sourceSkillId}-${statusIndex}`"
                       class="rounded-full px-1 py-0 text-[8px] font-bold sm:px-2 sm:py-0.5 sm:text-xs"
-                      :class="getStatusEffectColorClass(statusEffect.category)">
+                      :class="getStatusEffectColorClass(statusEffect.category, statusEffect.id)">
                       {{ getStatusEffectName(statusEffect.id)
                       }}{{ getStatusEffectValueText(statusEffect)
                       }}-{{ getSkillName(statusEffect.sourceSkillId) }}（{{
