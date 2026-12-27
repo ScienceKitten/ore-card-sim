@@ -19,6 +19,22 @@ export type SkillCategory =
   | "change_reel"
   | "none";
 
+export const skillCategoryLabels: Record<SkillCategory, string> = {
+  physical: "物理",
+  magic: "魔法",
+  breath: "ブレス",
+  change_reel: "移動",
+  none: "無",
+};
+
+export const skillCategoryOrder: SkillCategory[] = [
+  "physical",
+  "magic",
+  "breath",
+  "change_reel",
+  "none",
+];
+
 export interface SkillDefinition {
   id: string;
   name: string;

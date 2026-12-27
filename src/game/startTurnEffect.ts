@@ -13,15 +13,15 @@ import {
 export function resolveStartTurnEffects(
   state: BattleState,
   skills: Record<string, SkillDefinition>,
-): void {
-  if (state.result.status !== "in_progress") return;
-  if (state.pendingTargetSelection) return;
-  if (!state.activeUnitInstanceId) return;
+): boolean {
+  if (state.result.status !== "in_progress") return false;
+  if (state.pendingTargetSelection) return false;
+  if (!state.activeUnitInstanceId) return false;
 
   const actor = getBattleUnitByInstanceId(state, state.activeUnitInstanceId);
 
-  if (!actor) return;
-  if (actor.currentHp <= 0) return;
+  if (!actor) return false;
+  if (actor.currentHp <= 0) return false;
 
   // まず麻痺などの行動不能を優先する。
   if (!canActByStatus(actor)) {
@@ -32,12 +32,12 @@ export function resolveStartTurnEffects(
     }
 
     finishActorTurn(state, actor.instanceId);
-    return;
+    return true;
   }
 
   const chargedStatus = getChargedAttackStatusEffect(actor);
 
-  if (!chargedStatus) return;
+  if (!chargedStatus) return false;
 
   const remainingTurns = chargedStatus.remainingTurns;
   const canMoveWhileCharge = chargedStatus.params.canMoveWhileCharge ?? false;
@@ -46,7 +46,7 @@ export function resolveStartTurnEffects(
   if (remainingTurns <= 1) {
     executeChargedAttack(state, actor, chargedStatus, skills);
 
-    return;
+    return true;
   }
 
   // 残り2ターン以上で canMoveWhileCharge が false なら行動不能。
@@ -54,7 +54,10 @@ export function resolveStartTurnEffects(
     state.logs.unshift(`${actor.definition.name} はチャージしている。`);
 
     finishActorTurn(state, actor.instanceId);
+    return true;
   }
+
+  return false;
 }
 
 function executeChargedAttack(

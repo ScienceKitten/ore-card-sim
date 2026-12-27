@@ -1,4 +1,4 @@
-import type { ItemId, Position, TeamSide, UnitId } from "../types/common";
+import { teamSideLabels, type ItemId, type Position, type TeamSide, type UnitId } from "../types/common";
 import type { UnitDefinition } from "../types/unit";
 import type { BattleSetup, TeamSelection } from "../types/setup";
 import type { BattleState, BattleTeam, BattleUnit } from "../types/battle";
@@ -111,10 +111,10 @@ function createTeamBonusLogs(team: BattleTeam): string[] {
     return [];
   }
 
-  const sideLabel = team.side === "ally" ? "味方" : "敵";
+  const sideLabel = teamSideLabels[team.side];
 
   return team.teamBonuses.map((bonus) => {
-    return `${sideLabel}チームに${bonus.label}発動: ${formatStatBonus(bonus.bonus)}`;
+    return `${sideLabel}に${bonus.label}発動: ${formatStatBonus(bonus.bonus)}`;
   });
 }
 

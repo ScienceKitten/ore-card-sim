@@ -1,6 +1,21 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import UnitSelectScreen from './components/UnitSelectScreen.vue'
+import AutoBattleTacticsScreen from './components/AutoBattleTacticsScreen.vue'
+import AutoBattleProgressScreen from './components/AutoBattleProgressScreen.vue'
+import AutoBattleResultScreen from './components/AutoBattleResultScreen.vue'
+import {
+  createInitialAutoBattleProgress,
+  cloneAutoBattleTactics,
+  runAutoBattleSeries,
+  syncAutoBattleTacticsWithSetup,
+} from './game/autoBattle'
+import {
+  DEFAULT_AUTO_BATTLE_MATCH_COUNT,
+  type AutoBattleProgress,
+  type AutoBattleSeriesResult,
+  type AutoBattleTactics,
+} from './types/autoBattle'
 import { units } from './data/units'
 import { skills } from './data/skills'
 import { createBattleState } from './game/createBattleState'
@@ -27,6 +42,7 @@ import {
   genderLabels,
   positionLabels,
   speciesLabels,
+  teamSideLabels,
 } from './types/common'
 import { formatTeamBonusDisplay } from './game/teamBonus'
 import { finishActorTurn } from './game/actionLifecycle'
@@ -42,12 +58,22 @@ import {
   getEffectiveReel,
 } from "./game/commandChange";
 
-type Screen = 'unit_select' | 'battle'
+type Screen =
+  | 'unit_select'
+  | 'battle'
+  | 'auto_tactics'
+  | 'auto_loading'
+  | 'auto_result'
 
 const currentScreen = ref<Screen>('unit_select')
 const battleSetup = ref<BattleSetup | null>(null)
 const battleState = ref<BattleState | null>(null)
+const autoBattleTactics = ref<AutoBattleTactics | null>(null)
+const autoBattleMatchCount = ref(DEFAULT_AUTO_BATTLE_MATCH_COUNT)
+const autoBattleProgress = ref<AutoBattleProgress | null>(null)
+const autoBattleResult = ref<AutoBattleSeriesResult | null>(null)
 const validationErrors = validateGameData(units, skills)
+let activeAutoBattleRunId = 0
 
 
 let resolvingStartTurnEffects = false
@@ -272,35 +298,35 @@ const activeUnitIsTranced =
   });
 
 
-function handleStartBattle(
+function cloneBattleSetup(
   setup: BattleSetup,
-) {
-  battleSetup.value = {
+): BattleSetup {
+  return {
     ally: {
-      leader:
-        setup.ally.leader,
-      left:
-        setup.ally.left,
-      right:
-        setup.ally.right,
+      leader: setup.ally.leader,
+      left: setup.ally.left,
+      right: setup.ally.right,
       items: {
         ...setup.ally.items,
       },
     },
     enemy: {
-      leader:
-        setup.enemy.leader,
-      left:
-        setup.enemy.left,
-      right:
-        setup.enemy.right,
+      leader: setup.enemy.leader,
+      left: setup.enemy.left,
+      right: setup.enemy.right,
       items: {
         ...setup.enemy.items,
       },
     },
     reelProbabilityBiasEnabled:
       setup.reelProbabilityBiasEnabled,
-  };
+  }
+}
+
+function handleStartBattle(
+  setup: BattleSetup,
+) {
+  battleSetup.value = cloneBattleSetup(setup)
 
   battleState.value =
     createBattleState(
@@ -313,10 +339,101 @@ function handleStartBattle(
   currentScreen.value = "battle";
 }
 
+function handleStartAutoBattle(setup: BattleSetup) {
+  const clonedSetup = cloneBattleSetup(setup)
+
+  battleSetup.value = clonedSetup
+  autoBattleTactics.value = syncAutoBattleTacticsWithSetup(
+    autoBattleTactics.value,
+    clonedSetup,
+  )
+  autoBattleProgress.value = null
+  autoBattleResult.value = null
+  currentScreen.value = 'auto_tactics'
+}
+
+function handleAutoBattleTacticsUpdate(tactics: AutoBattleTactics) {
+  autoBattleTactics.value = tactics
+}
+
+function handleAutoBattleMatchCountUpdate(matchCount: number) {
+  autoBattleMatchCount.value = matchCount
+}
+
+async function handleStartAutoBattleSeries(matchCount: number) {
+  const setup = battleSetup.value
+  const tactics = autoBattleTactics.value
+
+  if (!setup || !tactics) {
+    return
+  }
+
+  activeAutoBattleRunId += 1
+  const runId = activeAutoBattleRunId
+  const setupSnapshot = cloneBattleSetup(setup)
+  const tacticsSnapshot = cloneAutoBattleTactics(tactics)
+
+  autoBattleMatchCount.value = matchCount
+  autoBattleProgress.value = createInitialAutoBattleProgress(matchCount)
+  autoBattleResult.value = null
+  currentScreen.value = 'auto_loading'
+
+  const result = await runAutoBattleSeries({
+    setup: setupSnapshot,
+    tactics: tacticsSnapshot,
+    matchCount,
+    units,
+    items,
+    skills,
+    isCancelled: () => {
+      return runId !== activeAutoBattleRunId
+    },
+    onProgress: (progress) => {
+      if (runId !== activeAutoBattleRunId) {
+        return
+      }
+
+      autoBattleProgress.value = progress
+    },
+  })
+
+  if (runId !== activeAutoBattleRunId) {
+    return
+  }
+
+  if (!result) {
+    autoBattleProgress.value = null
+    currentScreen.value = 'auto_tactics'
+    return
+  }
+
+  autoBattleProgress.value = null
+  autoBattleResult.value = result
+  currentScreen.value = 'auto_result'
+}
+
+function cancelAutoBattleRun() {
+  activeAutoBattleRunId += 1
+  autoBattleProgress.value = null
+  currentScreen.value = 'auto_tactics'
+}
+
 function backToUnitSelect() {
   currentScreen.value = 'unit_select'
   battleState.value = null
   highlightedRoll.value = null
+}
+
+function backToUnitSelectFromAutoBattle() {
+  currentScreen.value = 'unit_select'
+  autoBattleProgress.value = null
+  autoBattleResult.value = null
+}
+
+function backToAutoBattleTactics() {
+  autoBattleResult.value = null
+  autoBattleProgress.value = null
+  currentScreen.value = 'auto_tactics'
 }
 
 function useRandomSkill() {
@@ -494,9 +611,36 @@ function getStatusEffectColorClass(
 
 <template>
   <UnitSelectScreen v-if="currentScreen === 'unit_select'" :units="units" :items="items" :initial-setup="battleSetup"
-    :validation-errors="validationErrors" @start-battle="handleStartBattle" />
+    :validation-errors="validationErrors" @start-battle="handleStartBattle"
+    @start-auto-battle="handleStartAutoBattle" />
 
-  <main v-else class="min-h-screen bg-slate-950 p-2 text-white sm:p-6">
+  <AutoBattleTacticsScreen
+    v-else-if="currentScreen === 'auto_tactics' && battleSetup && autoBattleTactics"
+    :setup="battleSetup"
+    :tactics="autoBattleTactics"
+    :units="units"
+    :skills="skills"
+    :match-count="autoBattleMatchCount"
+    @update:tactics="handleAutoBattleTacticsUpdate"
+    @update:matchCount="handleAutoBattleMatchCountUpdate"
+    @start="handleStartAutoBattleSeries"
+    @back="backToUnitSelectFromAutoBattle"
+  />
+
+  <AutoBattleProgressScreen
+    v-else-if="currentScreen === 'auto_loading' && autoBattleProgress"
+    :progress="autoBattleProgress"
+    @cancel="cancelAutoBattleRun"
+  />
+
+  <AutoBattleResultScreen
+    v-else-if="currentScreen === 'auto_result' && autoBattleResult"
+    :result="autoBattleResult"
+    @back="backToAutoBattleTactics"
+  />
+
+  <template v-else>
+  <main class="min-h-screen bg-slate-950 p-2 text-white sm:p-6">
     <div class="mx-auto max-w-6xl">
       <header class="mb-3 sm:mb-6">
         <h1 class="text-xl font-bold text-red-400 sm:text-3xl">
@@ -512,11 +656,11 @@ function getStatusEffectColorClass(
       <section v-if="battleState" class="grid grid-cols-2 gap-1.5 sm:gap-6">
         <div class="col-span-2 grid grid-cols-2 grid-rows-[auto_auto_auto] gap-x-1.5 gap-y-0 sm:gap-x-6">
 
-        <!-- 味方チーム -->
+        <!-- チームA -->
         <div class="row-span-3 grid grid-rows-subgrid gap-y-0 rounded-2xl border border-blue-800 bg-slate-900 p-2 sm:p-5">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:gap-4">
             <h2 class="text-sm font-bold text-blue-300 sm:text-2xl">
-              味方チーム
+              {{ teamSideLabels.ally }}
             </h2>
 
             <div class="rounded-lg bg-blue-950 px-1 py-0.5 text-[9px] leading-tight text-blue-200 sm:px-3 sm:py-1 sm:text-sm">
@@ -619,11 +763,11 @@ function getStatusEffectColorClass(
           </div>
         </div>
 
-        <!-- 敵チーム -->
+        <!-- チームB -->
         <div class="row-span-3 grid grid-rows-subgrid gap-y-0 rounded-2xl border border-red-800 bg-slate-900 p-2 sm:p-5">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:gap-4">
             <h2 class="text-sm font-bold text-red-300 sm:text-2xl">
-              敵チーム
+              {{ teamSideLabels.enemy }}
             </h2>
 
             <div class="rounded-lg bg-red-950 px-1 py-0.5 text-[9px] leading-tight text-red-200 sm:px-3 sm:py-1 sm:text-sm">
@@ -860,11 +1004,11 @@ function getStatusEffectColorClass(
           <div v-if="battleState.result.status !== 'in_progress'"
             class="mt-2 rounded-xl border border-green-600 bg-green-950 p-1.5 sm:mt-6 sm:p-4">
             <p v-if="battleState.result.status === 'ally_win'" class="text-xs font-bold text-green-200 sm:text-base">
-              味方チームの勝利！
+              {{ teamSideLabels.ally }}の勝利！
             </p>
 
             <p v-else-if="battleState.result.status === 'enemy_win'" class="text-xs font-bold text-green-200 sm:text-base">
-              敵チームの勝利！
+              {{ teamSideLabels.enemy }}の勝利！
             </p>
 
             <p v-else class="text-xs font-bold text-green-200 sm:text-base">
@@ -913,4 +1057,5 @@ function getStatusEffectColorClass(
       </button>
     </div>
   </main>
+  </template>
 </template>

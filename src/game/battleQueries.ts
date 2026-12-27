@@ -1,5 +1,5 @@
 import type { BattleState, BattleTeam, BattleUnit } from "../types/battle";
-import type { TargetTeam, TeamSide } from "../types/common";
+import { teamSideLabels, type TargetTeam, type TeamSide } from "../types/common";
 import type { TargetingMode } from "../types/skillExecution";
 import { isBattleCapable, isTargetableUnit } from "./battleCapability";
 
@@ -69,14 +69,14 @@ export function updateBattleResult(state: BattleState): void {
   if (!allyAlive) {
     state.result = { status: "enemy_win" };
     state.activeUnitInstanceId = null;
-    state.logs.unshift("戦闘終了。敵チームの勝利！");
+    state.logs.unshift(`戦闘終了。${teamSideLabels.enemy}の勝利！`);
     return;
   }
 
   if (!enemyAlive) {
     state.result = { status: "ally_win" };
     state.activeUnitInstanceId = null;
-    state.logs.unshift("戦闘終了。味方チームの勝利！");
+    state.logs.unshift(`戦闘終了。${teamSideLabels.ally}の勝利！`);
   }
 }
 

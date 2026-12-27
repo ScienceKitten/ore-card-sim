@@ -44,6 +44,11 @@ export const genderLabels: Record<Gender, string> = {
 
 export type TeamSide = "ally" | "enemy";
 
+export const teamSideLabels: Record<TeamSide, string> = {
+  ally: "チームA",
+  enemy: "チームB",
+};
+
 export type Position = "leader" | "left" | "right";
 
 export const positionLabels: Record<Position, string> = {

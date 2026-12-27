@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { attributeOrder, type Attribute, type ItemId, type Position, type UnitId } from '../types/common'
+import { attributeOrder, teamSideLabels, type Attribute, type ItemId, type Position, type UnitId } from '../types/common'
 import type { UnitDefinition } from '../types/unit'
 import type { BattleSetup, TeamSelection } from '../types/setup'
 import type { ItemDefinition } from "../types/item";
@@ -19,6 +19,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   startBattle: [setup: BattleSetup]
+  startAutoBattle: [setup: BattleSetup]
 }>()
 
 const positions: { key: Position; label: string }[] = [
@@ -213,9 +214,7 @@ const presetPickerTitle = computed(() => {
     return ''
   }
 
-  const sideLabel = side === 'ally' ? '味方' : '敵'
-
-  return `プリセットチームを選択（${sideLabel}）`
+  return `プリセットチームを選択（${teamSideLabels[side]}）`
 })
 
 const unitPickerTitle = computed(() => {
@@ -225,7 +224,7 @@ const unitPickerTitle = computed(() => {
     return ''
   }
 
-  const sideLabel = target.side === 'ally' ? '味方' : '敵'
+  const sideLabel = teamSideLabels[target.side]
   const positionLabel =
     positions.find((position) => {
       return position.key === target.position
@@ -372,6 +371,14 @@ function startBattle() {
     reelProbabilityBiasEnabled:
       selected.reelProbabilityBiasEnabled,
   });
+}
+
+function startAutoBattle() {
+  if (!canStartBattle.value) {
+    return;
+  }
+
+  emit("startAutoBattle", cloneSetup(selected));
 }
 
 function getUnitAttributeTextColor(
@@ -531,7 +538,7 @@ function getItemStatusDescription(
           ユニット選択
         </h1>
         <p class="mt-2 text-xs text-slate-300 sm:text-base">
-          味方チームと敵チームに、それぞれ3体のユニットを配置してください。
+          チームAとチームBに、それぞれ3体のユニットを配置してください。
         </p>
       </header>
 
@@ -551,7 +558,7 @@ function getItemStatusDescription(
         <section class="rounded-2xl border border-blue-800 bg-slate-900 p-2 sm:p-5">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:gap-2">
             <h2 class="text-base font-bold text-blue-300 sm:text-2xl">
-              味方チーム
+              {{ teamSideLabels.ally }}
             </h2>
 
             <button
@@ -640,7 +647,7 @@ function getItemStatusDescription(
         <section class="rounded-2xl border border-red-800 bg-slate-900 p-2 sm:p-5">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-1 sm:mb-4 sm:gap-2">
             <h2 class="text-base font-bold text-red-300 sm:text-2xl">
-              敵チーム
+              {{ teamSideLabels.enemy }}
             </h2>
 
             <button
@@ -753,11 +760,18 @@ function getItemStatusDescription(
              peer-focus-visible:ring-offset-slate-950" />
           </label>
         </div>
-        <button
-          class="mt-6 rounded-xl bg-blue-600 px-6 py-3 font-bold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-600"
-          :disabled="!canStartBattle" @click="startBattle">
-          戦闘開始
-        </button>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button
+            class="rounded-xl bg-blue-600 px-6 py-3 font-bold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-600"
+            :disabled="!canStartBattle" @click="startBattle">
+            戦闘開始
+          </button>
+          <button
+            class="rounded-xl bg-emerald-600 px-6 py-3 font-bold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-600"
+            :disabled="!canStartBattle" @click="startAutoBattle">
+            オート対戦
+          </button>
+        </div>
       </section>
     </div>
 
