@@ -175,8 +175,8 @@ function createDefaultTargetSettings(
 
 export function createDefaultUnitAutoBattleTactics(): UnitAutoBattleTactics {
   return {
-    enemy: createDefaultTargetSettings("lowest_hp"),
-    ally: createDefaultTargetSettings("highest_hp"),
+    enemy: createDefaultTargetSettings("priority"),
+    ally: createDefaultTargetSettings("priority"),
     special: {
       mode: "always",
       conditionPosition: null,

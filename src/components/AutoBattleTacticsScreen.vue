@@ -391,7 +391,7 @@ function back(): void {
         </div>
       </header>
 
-      <div class="mt-4 grid grid-cols-2 gap-2 sm:gap-6">
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-6">
         <section
           v-for="team in teamCards"
           :key="team.side"

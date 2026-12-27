@@ -20,10 +20,10 @@ export const autoBattleTargetPolicyModeLabels: Record<
 };
 
 export const autoBattleTargetPolicyModes: AutoBattleTargetPolicyMode[] = [
+  "priority",
   "lowest_hp",
   "second_lowest_hp",
   "highest_hp",
-  "priority",
 ];
 
 export interface AutoBattleTargetPolicy {
