@@ -300,6 +300,28 @@ export const units: UnitDefinition[] = [
     specialSkillId: "flash_flood_gun",
   },
   {
+    id: "jalligator",
+    name: "ジャリゲータ",
+    maxHp: 191,
+    attack: 42,
+    speed: 10,
+    species: "mythical_beast",
+    attribute: "earth",
+    gender: "none",
+    reels: [
+      [
+        "attack_power1",
+        "attack_power1",
+        "attack_power1",
+        "attack_power1",
+        "big_bite",
+        "big_bite",
+      ],
+    ],
+    specialSkillId: "jalligator_attack",
+    specialGaugeConsumption: 6,
+  },
+  {
     id: "dracomachina",
     name: "機竜ドラコマキナ（テール）",
     maxHp: 493,
@@ -509,7 +531,7 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "futsumitamanotachi",
-    defaultItemId: "knight_sword",
+    defaultItemId: "speed_shoes",
   },
   {
     id: "nagi_gale",
@@ -1410,6 +1432,7 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "urge_of_the_underworld",
+    defaultItemId: "speed_shoes",
   },
   {
     id: "bone",

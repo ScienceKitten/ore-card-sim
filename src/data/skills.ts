@@ -1103,6 +1103,53 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+
+  big_bite: {
+    id: "big_bite",
+    name: "おおきなひとくち",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1,
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "paralysis",
+            duration: 2,
+            chance: 0.1,
+          },
+        ],
+      },
+    ],
+  },
+  jalligator_attack: {
+    id: "jalligator_attack",
+    name: "じゃりげたあたっく",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1,
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "paralysis",
+            chance: 0.6,
+          },
+        ],
+      },
+    ],
+  },
+
   junk_breath: {
     id: "junk_breath",
     name: "ジャンクブレス",
