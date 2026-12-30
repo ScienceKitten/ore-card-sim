@@ -781,7 +781,23 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
-
+  vivid_blue_breath: {
+    id: "vivid_blue_breath",
+    name: "ビビッドブルーブレス",
+    attributes: ["water"],
+    category: "breath",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1.3,
+          },
+        ],
+      },
+    ],
+  },
   xeno_impact: {
     id: "xeno_impact",
     name: "X.E.N.O.インパクト",
@@ -799,10 +815,61 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+  shiny_sardonyx_breath: {
+    id: "shiny_sardonyx_breath",
+    name: "シャイニー サードニクスブレス",
+    attributes: ["fire"],
+    category: "breath",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1.6,
+          },
+        ],
+      },
+    ],
+  },
   shiny_crocidolite_breath: {
     id: "shiny_crocidolite_breath",
     name: "シャイニークロシドライトブレス",
     attributes: ["water"],
+    category: "breath",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1.6,
+          },
+        ],
+      },
+    ],
+  },
+  shiny_prasiolite_breath: {
+    id: "shiny_prasiolite_breath",
+    name: "シャイニープラシオライトブレス",
+    attributes: ["wind"],
+    category: "breath",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1.6,
+          },
+        ],
+      },
+    ],
+  },
+  shiny_citrine_breath: {
+    id: "shiny_citrine_breath",
+    name: "シャイニーシトリンブレス",
+    attributes: ["earth"],
     category: "breath",
     effects: [
       {
@@ -837,7 +904,58 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
-
+  self_destruct: {
+    id: "self_destruct",
+    name: "自爆",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 2,
+          },
+        ],
+      },
+      {
+        target: { type: "self" },
+        actions: [
+          {
+            type: "reduce_hp_rate",
+            rate: 1,
+          },
+        ],
+      },
+    ],
+  },
+  self_destruct_power3: {
+    id: "self_destruct_power3",
+    name: "自爆!!!",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 4,
+          },
+        ],
+      },
+      {
+        target: { type: "self" },
+        actions: [
+          {
+            type: "reduce_hp_rate",
+            rate: 1,
+          },
+        ],
+      },
+    ],
+  },
   fire_breath: {
     id: "fire_breath",
     name: "ファイヤーブレス",
@@ -1582,6 +1700,31 @@ export const skills: Record<string, SkillDefinition> = {
           {
             type: "damage",
             multiplier: "1+max(actorSpeed-targetSpeed,0)*0.03",
+          },
+        ],
+      },
+    ],
+  },
+  hey_come_here: {
+    id: "hey_come_here",
+    name: "おーい!こっちだぞー!!",
+    attributes: ["none"],
+    category: "none",
+    effects: [
+      {
+        target: { type: "self" },
+        actions: [
+          {
+            type: "apply_status_effect",
+            statusEffectId: "cover",
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "white_mist",
+            params: {
+              type: "white_mist",
+              evasionRate: 0.3,
+            },
           },
         ],
       },
@@ -3635,6 +3778,26 @@ export const skills: Record<string, SkillDefinition> = {
           {
             type: "reduce_hp_rate",
             rate: 0.4,
+          },
+        ],
+      },
+    ],
+  },
+  dragon_summon: {
+    id: "dragon_summon",
+    name: "ドラゴン召喚★★★★",
+    attributes: ["none"],
+    category: "magic",
+    effects: [
+      {
+        target: {
+          type: "none",
+        },
+        actions: [
+          {
+            type: "summon",
+            targetTeam: "self_team",
+            species: ["dragon"],
           },
         ],
       },

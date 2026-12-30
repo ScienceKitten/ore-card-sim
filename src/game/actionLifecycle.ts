@@ -17,6 +17,7 @@ export function finishActorTurn(
   actorInstanceId: string,
 ): void {
   state.pendingTargetSelection = null;
+  state.pendingSummonSelection = null;
 
   const actor = getBattleUnitByInstanceId(state, actorInstanceId);
 

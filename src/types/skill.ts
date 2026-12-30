@@ -178,6 +178,32 @@ export interface GaugeAction {
   chance?: number;
 }
 
+export interface SummonUnitConditions {
+  /**
+   * 召喚候補に含める種族。
+   * 未指定または空配列なら種族条件なし。
+   */
+  species?: Species[];
+
+  /**
+   * 召喚候補に含める最大技リール数。
+   * 未指定なら技リール数条件なし。
+   */
+  rank?: number;
+
+  /**
+   * 召喚候補に含める性別。
+   * 未指定または空配列なら性別条件なし。
+   */
+  genders?: Gender[];
+
+  /**
+   * 召喚候補に含める属性。
+   * 未指定または空配列なら属性条件なし。
+   */
+  attributes?: Attribute[];
+}
+
 /**
  * 戦闘不能になっているチーム枠へ、
  * 指定したユニットを召喚する。
@@ -185,7 +211,7 @@ export interface GaugeAction {
  * この効果を技に設定するときは、
  * 原則としてSkillEffect.targetをnoneにする。
  */
-export interface SummonAction {
+export interface SummonAction extends SummonUnitConditions {
   type: "summon";
 
   /**
@@ -195,8 +221,13 @@ export interface SummonAction {
 
   /**
    * 召喚するユニットのID。
+   *
+   * 未指定の場合、手動戦闘では召喚ユニットを選択し、
+   * オート戦闘ではチームの召喚枠から条件に合う
+   * 最初のユニットを選ぶ。
+   * 指定した場合、条件パラメータは使用しない。
    */
-  unitId: UnitId;
+  unitId?: UnitId;
 
   /**
    * 召喚に成功した後、

@@ -44,10 +44,12 @@ import {
 import { finishActorTurn } from "./actionLifecycle";
 import { resolveStartTurnEffects } from "./startTurnEffect";
 import {
+  continueSkillWithSelectedSummon,
   continueSkillWithSelectedTarget,
   executeRandomReelSkill,
   executeSpecialSkill,
 } from "./executeSkill";
+import { findSummonableUnit } from "./summonConditions";
 import { resolveTargetSelector } from "./targetSelectors";
 
 const positions: Position[] = ["leader", "left", "right"];
@@ -152,12 +154,26 @@ function cloneSideTactics(
   };
 }
 
+function cloneSummonSlots(
+  slots: AutoBattleTactics["summonSlots"],
+): AutoBattleTactics["summonSlots"] {
+  return {
+    ally: slots.ally.map((slot) => {
+      return { unitId: slot.unitId };
+    }),
+    enemy: slots.enemy.map((slot) => {
+      return { unitId: slot.unitId };
+    }),
+  };
+}
+
 export function cloneAutoBattleTactics(
   tactics: AutoBattleTactics,
 ): AutoBattleTactics {
   return {
     ally: cloneSideTactics(tactics.ally),
     enemy: cloneSideTactics(tactics.enemy),
+    summonSlots: cloneSummonSlots(tactics.summonSlots),
   };
 }
 
@@ -207,6 +223,10 @@ export function createDefaultAutoBattleTactics(
   return {
     ally: createDefaultSideTactics(setup.ally),
     enemy: createDefaultSideTactics(setup.enemy),
+    summonSlots: {
+      ally: [],
+      enemy: [],
+    },
   };
 }
 
@@ -249,6 +269,7 @@ export function syncAutoBattleTacticsWithSetup(
   return {
     ally: syncSideTactics(setup.ally, existingTactics.ally),
     enemy: syncSideTactics(setup.enemy, existingTactics.enemy),
+    summonSlots: cloneSummonSlots(existingTactics.summonSlots),
   };
 }
 
@@ -276,7 +297,9 @@ interface AutoBattleMatchContext {
   setup: BattleSetup;
   tactics: AutoBattleTactics;
   skills: Record<string, SkillDefinition>;
+  units: UnitDefinition[];
   initialInstanceIds: Set<string>;
+  remainingSummonSlots: AutoBattleTactics["summonSlots"];
 }
 
 function getActorTactics(
@@ -509,7 +532,7 @@ function canUseSpecialSkillForAutoBattle(
     return false;
   }
 
-  if (state.pendingTargetSelection) {
+  if (state.pendingTargetSelection || state.pendingSummonSelection) {
     return false;
   }
 
@@ -599,6 +622,7 @@ function forceAutoBattleDraw(state: BattleState, message: string): void {
   state.result = { status: "draw" };
   state.activeUnitInstanceId = null;
   state.pendingTargetSelection = null;
+  state.pendingSummonSelection = null;
   state.extraActionQueue = [];
   state.logs.unshift(message);
 }
@@ -615,7 +639,9 @@ export function simulateAutoBattleMatch(
     setup,
     tactics,
     skills,
+    units,
     initialInstanceIds: createInitialInstanceIdSet(setup),
+    remainingSummonSlots: cloneSummonSlots(tactics.summonSlots),
   };
   let safetyCounter = 0;
 
@@ -650,6 +676,38 @@ export function simulateAutoBattleMatch(
       }
 
       continueSkillWithSelectedTarget(state, target.instanceId, skills);
+      continue;
+    }
+
+    if (state.pendingSummonSelection) {
+      const pending = state.pendingSummonSelection;
+      const slots = context.remainingSummonSlots[pending.targetTeam];
+      const matchingSlotIndex = slots.findIndex((slot) => {
+        if (slot.unitId === null) {
+          return false;
+        }
+
+        return (
+          findSummonableUnit(slot.unitId, pending.conditions, context.units) !==
+          null
+        );
+      });
+
+      if (matchingSlotIndex !== -1) {
+        const selectedUnitId = slots[matchingSlotIndex].unitId;
+
+        if (
+          selectedUnitId !== null &&
+          continueSkillWithSelectedSummon(state, selectedUnitId)
+        ) {
+          slots.splice(matchingSlotIndex, 1);
+        } else if (state.pendingSummonSelection) {
+          continueSkillWithSelectedSummon(state, null);
+        }
+      } else {
+        continueSkillWithSelectedSummon(state, null);
+      }
+
       continue;
     }
 

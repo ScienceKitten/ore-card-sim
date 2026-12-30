@@ -16,6 +16,7 @@ export function resolveStartTurnEffects(
 ): boolean {
   if (state.result.status !== "in_progress") return false;
   if (state.pendingTargetSelection) return false;
+  if (state.pendingSummonSelection) return false;
   if (!state.activeUnitInstanceId) return false;
 
   const actor = getBattleUnitByInstanceId(state, state.activeUnitInstanceId);

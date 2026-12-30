@@ -1,4 +1,4 @@
-import type { Position, SkillId, UnitId } from "./common";
+import type { Position, SkillId, TeamSide, UnitId } from "./common";
 
 export const DEFAULT_AUTO_BATTLE_MATCH_COUNT = 100;
 export const MAX_AUTO_BATTLE_TURNS = 20;
@@ -88,9 +88,17 @@ export interface AutoBattleSlotTactics {
 
 export type AutoBattleSideTactics = Record<Position, AutoBattleSlotTactics>;
 
+export interface AutoBattleSummonSlot {
+  /**
+   * 未選択枠はnull。オート対戦では無視する。
+   */
+  unitId: UnitId | null;
+}
+
 export interface AutoBattleTactics {
   ally: AutoBattleSideTactics;
   enemy: AutoBattleSideTactics;
+  summonSlots: Record<TeamSide, AutoBattleSummonSlot[]>;
 }
 
 export interface AutoBattleProgress {

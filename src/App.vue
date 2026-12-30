@@ -4,6 +4,7 @@ import UnitSelectScreen from './components/UnitSelectScreen.vue'
 import AutoBattleTacticsScreen from './components/AutoBattleTacticsScreen.vue'
 import AutoBattleProgressScreen from './components/AutoBattleProgressScreen.vue'
 import AutoBattleResultScreen from './components/AutoBattleResultScreen.vue'
+import UnitPickerModal from './components/UnitPickerModal.vue'
 import {
   createInitialAutoBattleProgress,
   cloneAutoBattleTactics,
@@ -22,10 +23,12 @@ import { createBattleState } from './game/createBattleState'
 import { validateGameData } from './game/validateGameData'
 import { getBattleUnitByInstanceId, getSpecialGaugeConsumption } from './game/battleQueries'
 import {
+  continueSkillWithSelectedSummon,
   continueSkillWithSelectedTarget,
   executeRandomReelSkill,
   executeSpecialSkill,
 } from './game/executeSkill'
+import { filterSummonCandidateUnits } from './game/summonConditions'
 import {
   canActByStatus,
   getChargedAttackStatusEffect,
@@ -43,6 +46,8 @@ import {
   positionLabels,
   speciesLabels,
   teamSideLabels,
+  type Attribute,
+  type UnitId,
 } from './types/common'
 import { formatTeamBonusDisplay } from './game/teamBonus'
 import { finishActorTurn } from './game/actionLifecycle'
@@ -73,6 +78,15 @@ const autoBattleMatchCount = ref(DEFAULT_AUTO_BATTLE_MATCH_COUNT)
 const autoBattleProgress = ref<AutoBattleProgress | null>(null)
 const autoBattleResult = ref<AutoBattleSeriesResult | null>(null)
 const validationErrors = validateGameData(units, skills)
+const summonSelectionUnitId = ref<UnitId | null>(null)
+const summonPickerAttribute = ref<Attribute | null>(null)
+const isSummonUnitPickerOpen = ref(false)
+const unitAttributeTextColors: Partial<Record<Attribute, string>> = {
+  fire: '#f87171',
+  wind: '#4ade80',
+  water: '#67e8f9',
+  earth: '#fbbf24',
+}
 let activeAutoBattleRunId = 0
 
 
@@ -83,6 +97,7 @@ watch(
     currentScreen.value,
     battleState.value?.activeUnitInstanceId,
     battleState.value?.pendingTargetSelection,
+    battleState.value?.pendingSummonSelection,
     battleState.value?.turn,
   ],
   () => {
@@ -117,6 +132,83 @@ const selectableTargetUnits = computed<BattleUnit[]>(() => {
   return battleState.value.pendingTargetSelection.selectableTargetInstanceIds
     .map((instanceId) => getBattleUnitByInstanceId(battleState.value!, instanceId))
     .filter((unit): unit is BattleUnit => unit !== null)
+})
+
+watch(
+  () => battleState.value?.pendingSummonSelection,
+  (pending) => {
+    summonSelectionUnitId.value = null
+    summonPickerAttribute.value = null
+    isSummonUnitPickerOpen.value = false
+
+    if (!pending) {
+      return
+    }
+  },
+  { immediate: true },
+)
+
+const summonSelectableUnits = computed(() => {
+  const pending = battleState.value?.pendingSummonSelection
+
+  if (!pending) {
+    return []
+  }
+
+  return filterSummonCandidateUnits(units, pending.conditions)
+})
+
+const summonSelectionUnitName = computed<string>(() => {
+  if (summonSelectionUnitId.value === null) {
+    return '選択なし'
+  }
+
+  const selected = units.find((unit) => {
+    return unit.id === summonSelectionUnitId.value
+  })
+
+  return selected?.name ?? '選択なし'
+})
+
+const summonConditionSummary = computed<string>(() => {
+  const pending = battleState.value?.pendingSummonSelection
+
+  if (!pending) {
+    return ''
+  }
+
+  const conditions = pending.conditions
+  const parts: string[] = []
+
+  if (conditions.species && conditions.species.length > 0) {
+    parts.push(
+      `種族: ${conditions.species
+        .map((species) => speciesLabels[species])
+        .join('・')}`,
+    )
+  }
+
+  if (conditions.rank !== undefined) {
+    parts.push(`ランク: ${conditions.rank}以下`)
+  }
+
+  if (conditions.genders && conditions.genders.length > 0) {
+    parts.push(
+      `性別: ${conditions.genders
+        .map((gender) => genderLabels[gender])
+        .join('・')}`,
+    )
+  }
+
+  if (conditions.attributes && conditions.attributes.length > 0) {
+    parts.push(
+      `属性: ${conditions.attributes
+        .map((attribute) => attributeLabels[attribute])
+        .join('・')}`,
+    )
+  }
+
+  return parts.length > 0 ? parts.join(' / ') : '条件なし'
 })
 
 const activeUnit = computed<BattleUnit | null>(() => {
@@ -184,6 +276,7 @@ const canUseSpecialSkill = computed(() => {
   }
   if (battleState.value.result.status !== 'in_progress') return false
   if (battleState.value.pendingTargetSelection) return false
+  if (battleState.value.pendingSummonSelection) return false
 
   const team = activeUnit.value.side === 'ally'
     ? battleState.value.allyTeam
@@ -439,6 +532,7 @@ function backToAutoBattleTactics() {
 function useRandomSkill() {
   if (!battleState.value) return
   if (battleState.value.pendingTargetSelection) return
+  if (battleState.value.pendingSummonSelection) return
   if (!activeUnitCanAct.value) return
 
   executeRandomReelSkill(battleState.value, skills)
@@ -474,11 +568,44 @@ function selectTarget(instanceId: string) {
 
   continueSkillWithSelectedTarget(battleState.value, instanceId, skills)
 }
+
+function openSummonUnitPicker() {
+  if (!battleState.value?.pendingSummonSelection) return
+
+  summonPickerAttribute.value = null
+  isSummonUnitPickerOpen.value = true
+}
+
+function closeSummonUnitPicker() {
+  isSummonUnitPickerOpen.value = false
+}
+
+function handleSummonUnitSelected(unitId: UnitId) {
+  summonSelectionUnitId.value = unitId
+  isSummonUnitPickerOpen.value = false
+}
+
+function handleSummonNoneSelected() {
+  summonSelectionUnitId.value = null
+  isSummonUnitPickerOpen.value = false
+}
+
+function confirmSummonSelection() {
+  if (!battleState.value?.pendingSummonSelection) return
+
+  isSummonUnitPickerOpen.value = false
+  continueSkillWithSelectedSummon(
+    battleState.value,
+    summonSelectionUnitId.value,
+  )
+}
+
 function testCompleteAction() {
   if (!battleState.value) return
   if (!battleState.value.activeUnitInstanceId) return
   if (battleState.value.result.status !== 'in_progress') return
   if (battleState.value.pendingTargetSelection) return
+  if (battleState.value.pendingSummonSelection) return
   if (!activeUnitCanAct.value) return
 
   const actedUnitId = battleState.value.activeUnitInstanceId
@@ -972,11 +1099,50 @@ function getStatusEffectColorClass(
             </div>
           </div>
 
+          <!-- 召喚選択UI -->
+          <div v-if="battleState.pendingSummonSelection"
+            class="mt-2 rounded-xl border border-cyan-500 bg-cyan-950 p-1.5 sm:mt-6 sm:p-4">
+            <h3 class="text-xs font-bold text-cyan-200 sm:text-lg">
+              召喚するユニットを選択してください
+            </h3>
+
+            <p class="mt-0.5 text-[9px] text-cyan-100 sm:mt-1 sm:text-sm">
+              使用技: {{ battleState.pendingSummonSelection.skillName }}
+            </p>
+
+            <p class="mt-0.5 text-[9px] text-cyan-100 sm:mt-1 sm:text-sm">
+              条件: {{ summonConditionSummary }}
+            </p>
+
+            <p class="mt-1 text-[10px] font-bold text-cyan-50 sm:mt-2 sm:text-base">
+              選択中: {{ summonSelectionUnitName }}
+            </p>
+
+            <div class="mt-1.5 flex flex-wrap gap-1 sm:mt-4 sm:gap-3">
+              <button type="button"
+                class="rounded-xl border border-cyan-400 bg-cyan-900 px-2 py-1 text-[10px] font-bold text-cyan-50 hover:bg-cyan-800 sm:px-4 sm:py-3 sm:text-base"
+                @click="openSummonUnitPicker">
+                ユニットを選択
+              </button>
+
+              <button type="button"
+                class="rounded-xl bg-cyan-500 px-2 py-1 text-[10px] font-bold text-slate-950 hover:bg-cyan-400 sm:px-4 sm:py-3 sm:text-base"
+                @click="confirmSummonSelection">
+                決定
+              </button>
+            </div>
+
+            <p v-if="summonSelectableUnits.length === 0"
+              class="mt-1 text-[9px] text-cyan-200 sm:mt-2 sm:text-sm">
+              条件に合うユニットがいません。「選択なし」で決定できます。
+            </p>
+          </div>
+
           <!-- 操作ボタン -->
           <div class="mt-2 flex flex-wrap gap-1.5 sm:mt-6 sm:gap-3">
             <button v-if="battleState.result.status === 'in_progress'"
               class="rounded-xl bg-blue-600 px-2 py-1.5 text-[10px] font-bold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-600 sm:px-5 sm:py-3 sm:text-base"
-              :disabled="!!battleState.pendingTargetSelection || !activeUnitCanAct" @click="useRandomSkill">
+              :disabled="!!battleState.pendingTargetSelection || !!battleState.pendingSummonSelection || !activeUnitCanAct" @click="useRandomSkill">
               技を使う
             </button>
 
@@ -988,7 +1154,7 @@ function getStatusEffectColorClass(
 
             <button v-if="battleState.result.status === 'in_progress'"
               class="rounded-xl bg-yellow-500 px-2 py-1.5 text-[10px] font-bold text-slate-950 hover:bg-yellow-400 disabled:cursor-not-allowed disabled:bg-slate-600 sm:px-5 sm:py-3 sm:text-base"
-              :disabled="!!battleState.pendingTargetSelection || !activeUnitCanAct" @click="testCompleteAction">
+              :disabled="!!battleState.pendingTargetSelection || !!battleState.pendingSummonSelection || !activeUnitCanAct" @click="testCompleteAction">
               仮に行動完了
             </button>
           </div>
@@ -1057,5 +1223,19 @@ function getStatusEffectColorClass(
       </button>
     </div>
   </main>
+
+  <UnitPickerModal
+    v-if="isSummonUnitPickerOpen && battleState?.pendingSummonSelection"
+    :units="summonSelectableUnits"
+    :selected-unit-id="summonSelectionUnitId"
+    title="召喚するユニットを選択"
+    :attribute-colors="unitAttributeTextColors"
+    :selected-attribute="summonPickerAttribute"
+    allow-none
+    @select="handleSummonUnitSelected"
+    @select-none="handleSummonNoneSelected"
+    @close="closeSummonUnitPicker"
+    @attribute-change="summonPickerAttribute = $event"
+  />
   </template>
 </template>

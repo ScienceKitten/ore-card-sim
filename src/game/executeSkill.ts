@@ -2,9 +2,13 @@ import type {
   BattleState,
   BattleTeam,
   BattleUnit,
+  PendingSummonSelection,
   UsedReelSlot,
 } from "../types/battle";
 import { units } from "../data/units";
+import { items } from "../data/items";
+import type { TeamSide, UnitId } from "../types/common";
+import type { UnitDefinition } from "../types/unit";
 import type { CounterEvent } from "../types/counter";
 import type {
   SkillExecutionInfo,
@@ -19,8 +23,10 @@ import type {
   SkillDefinition,
   SkillEffect,
   SummonAction,
+  SummonUnitConditions,
 } from "../types/skill";
 import { matchesConditionalActionConditions } from "./actionConditions";
+import { matchesSummonUnitConditions } from "./summonConditions";
 import {
   getActiveUnit,
   getBattleUnitByInstanceId,
@@ -59,17 +65,89 @@ import {
 import { createSkillExecutionInfo } from "./skillExecution";
 import { randomChoice, rollChance } from "../utils/random";
 import { finalizeDeferredPendingDefeats } from "./battleDamage";
-import { createSummonedBattleUnit } from "./createBattleState";
+import {
+  applyItemStartStatusEffectsToUnit,
+  createSummonedBattleUnit,
+  resolveDynamicSummonItem,
+} from "./createBattleState";
 import { getEffectiveReel } from "./commandChange";
 import { isPetrified } from "./battleCapability";
 import { prepareTargetsForWhiteMist } from "./whiteMist";
+
+interface SummonSelectionRequest {
+  actorInstanceId: string;
+  skillName: string;
+  targetTeam: TeamSide;
+  conditions: SummonUnitConditions;
+}
+
+type SkillExecutionGenerator = Generator<
+  SummonSelectionRequest,
+  void,
+  UnitId | null
+>;
+
+function driveSkillExecution(
+  state: BattleState,
+  actor: BattleUnit,
+  skills: Record<string, SkillDefinition>,
+  counterEvents: CounterEvent[],
+  executionInfo: SkillExecutionInfo,
+  iterator: SkillExecutionGenerator,
+  input: UnitId | null = null,
+): void {
+  let step = iterator.next(input);
+
+  while (!step.done) {
+    const request = step.value;
+
+    const resume: PendingSummonSelection["resume"] = (selectedUnitId) => {
+      if (state.pendingSummonSelection?.resume !== resume) {
+        return;
+      }
+
+      state.pendingSummonSelection = null;
+
+      driveSkillExecution(
+        state,
+        actor,
+        skills,
+        counterEvents,
+        executionInfo,
+        iterator,
+        selectedUnitId,
+      );
+    };
+
+    const pending: PendingSummonSelection = {
+      actorInstanceId: request.actorInstanceId,
+      skillName: request.skillName,
+      targetTeam: request.targetTeam,
+      conditions: request.conditions,
+      resume,
+    };
+
+    state.pendingSummonSelection = pending;
+    return;
+  }
+
+  if (!state.pendingTargetSelection) {
+    finishSkillAndActorTurn(
+      state,
+      actor,
+      skills,
+      counterEvents,
+      executionInfo,
+    );
+  }
+}
 
 export function executeRandomReelSkill(
   state: BattleState,
   skills: Record<string, SkillDefinition>,
 ): void {
   if (state.result.status !== "in_progress") return;
-  if (state.pendingTargetSelection) return;
+  if (state.pendingTargetSelection || state.pendingSummonSelection) return;
 
   const actor = getActiveUnit(state);
 
@@ -196,7 +274,7 @@ export function executeSpecialSkill(
   options: ExecuteSpecialSkillOptions = {},
 ): void {
   if (state.result.status !== "in_progress") return;
-  if (state.pendingTargetSelection) return;
+  if (state.pendingTargetSelection || state.pendingSummonSelection) return;
 
   const actor = getActiveUnit(state);
 
@@ -310,7 +388,7 @@ export function executeSkill(
   source: SkillExecutionSource = "other",
 ): void {
   if (state.result.status !== "in_progress") return;
-  if (state.pendingTargetSelection) return;
+  if (state.pendingTargetSelection || state.pendingSummonSelection) return;
 
   const actor = getActiveUnit(state);
 
@@ -336,19 +414,26 @@ function executeSkillBody(
 
   const executionInfo = createSkillExecutionInfo(state, actor, source);
 
-  executeEffectsFromIndex(
+  driveSkillExecution(
     state,
     actor,
-    skill,
     skills,
-    0,
-    usedReelSlot,
     counterEvents,
     executionInfo,
+    executeEffectsFromIndex(
+      state,
+      actor,
+      skill,
+      skills,
+      0,
+      usedReelSlot,
+      counterEvents,
+      executionInfo,
+    ),
   );
 }
 
-function executeEffectsFromIndex(
+function* executeEffectsFromIndex(
   state: BattleState,
   actor: BattleUnit,
   skill: SkillDefinition,
@@ -357,7 +442,7 @@ function executeEffectsFromIndex(
   usedReelSlot: UsedReelSlot | null,
   counterEvents: CounterEvent[],
   executionInfo: SkillExecutionInfo,
-): void {
+): SkillExecutionGenerator {
   for (
     let effectIndex = startEffectIndex;
     effectIndex < skill.effects.length;
@@ -477,7 +562,7 @@ function executeEffectsFromIndex(
        * 従来どおり自動的にその対象を選ぶ。
        */
       if (selectableTargets.length === 1) {
-        applySkillEffect(
+        yield* applySkillEffect(
           state,
           actor,
           skill,
@@ -538,7 +623,7 @@ function executeEffectsFromIndex(
       continue;
     }
 
-    applySkillEffect(
+    yield* applySkillEffect(
       state,
       actor,
       skill,
@@ -549,8 +634,6 @@ function executeEffectsFromIndex(
       executionInfo,
     );
   }
-
-  finishSkillAndActorTurn(state, actor, skills, counterEvents, executionInfo);
 }
 
 export function continueSkillWithSelectedTarget(
@@ -581,30 +664,69 @@ export function continueSkillWithSelectedTarget(
 
   state.pendingTargetSelection = null;
 
-  applySkillEffect(
-    state,
-    actor,
-    skill,
-    effect,
-    [target],
-    pending.usedReelSlot,
-    pending.counterEvents,
-    pending.executionInfo,
-  );
+  const continuation = (function* (): SkillExecutionGenerator {
+    yield* applySkillEffect(
+      state,
+      actor,
+      skill,
+      effect,
+      [target],
+      pending.usedReelSlot,
+      pending.counterEvents,
+      pending.executionInfo,
+    );
 
-  executeEffectsFromIndex(
+    yield* executeEffectsFromIndex(
+      state,
+      actor,
+      skill,
+      skills,
+      pending.effectIndex + 1,
+      pending.usedReelSlot,
+      pending.counterEvents,
+      pending.executionInfo,
+    );
+  })();
+
+  driveSkillExecution(
     state,
     actor,
-    skill,
     skills,
-    pending.effectIndex + 1,
-    pending.usedReelSlot,
     pending.counterEvents,
     pending.executionInfo,
+    continuation,
   );
 }
 
-function applySkillEffect(
+export function continueSkillWithSelectedSummon(
+  state: BattleState,
+  selectedUnitId: UnitId | null,
+): boolean {
+  const pending = state.pendingSummonSelection;
+
+  if (!pending) {
+    return false;
+  }
+
+  if (selectedUnitId !== null) {
+    const unitDefinition = units.find((candidate) => {
+      return candidate.id === selectedUnitId;
+    });
+
+    if (
+      !unitDefinition ||
+      !matchesSummonUnitConditions(unitDefinition, pending.conditions)
+    ) {
+      state.logs.unshift("そのユニットは選択できません。");
+      return false;
+    }
+  }
+
+  pending.resume(selectedUnitId);
+  return true;
+}
+
+function* applySkillEffect(
   state: BattleState,
   actor: BattleUnit,
   skill: SkillDefinition,
@@ -613,7 +735,7 @@ function applySkillEffect(
   usedReelSlot: UsedReelSlot | null,
   counterEvents: CounterEvent[],
   executionInfo: SkillExecutionInfo,
-): void {
+): SkillExecutionGenerator {
   const isTargetless = effect.target.type === "none";
 
   /**
@@ -649,7 +771,7 @@ function applySkillEffect(
    * 一貫した挙動になる。
    */
   for (const action of effect.actions) {
-    applySkillAction(
+    yield* applySkillAction(
       state,
       actor,
       skill,
@@ -663,7 +785,7 @@ function applySkillEffect(
   }
 }
 
-function applySkillAction(
+function* applySkillAction(
   state: BattleState,
   actor: BattleUnit,
   skill: SkillDefinition,
@@ -673,7 +795,7 @@ function applySkillAction(
   counterEvents: CounterEvent[],
   executionInfo: SkillExecutionInfo,
   isTargetless: boolean,
-): void {
+): SkillExecutionGenerator {
   const activeTargets = isTargetless
     ? targets
     : prepareTargetsForWhiteMist(
@@ -689,7 +811,7 @@ function applySkillAction(
       return;
     }
 
-    applyRandomAction(
+    yield* applyRandomAction(
       state,
       actor,
       skill,
@@ -704,7 +826,7 @@ function applySkillAction(
     return;
   }
   if (action.type === "summon") {
-    applySummonAction(
+    yield* applySummonAction(
       state,
       actor,
       skill,
@@ -724,7 +846,7 @@ function applySkillAction(
       return;
     }
 
-    applyConditionalAction(
+    yield* applyConditionalAction(
       state,
       actor,
       skill,
@@ -868,7 +990,7 @@ interface ExecuteSpecialSkillOptions {
    */
   allowWhileConfused?: boolean;
 }
-function applyRandomAction(
+function* applyRandomAction(
   state: BattleState,
   actor: BattleUnit,
   skill: SkillDefinition,
@@ -878,7 +1000,7 @@ function applyRandomAction(
   counterEvents: CounterEvent[],
   executionInfo: SkillExecutionInfo,
   isTargetless: boolean,
-): void {
+): SkillExecutionGenerator {
   /**
    * まずrandom_action自体の発生確率を判定する。
    *
@@ -903,7 +1025,7 @@ function applyRandomAction(
   if (isTargetless) {
     const selectedAction = randomChoice(action.actions);
 
-    applySkillAction(
+    yield* applySkillAction(
       state,
       actor,
       skill,
@@ -927,7 +1049,7 @@ function applyRandomAction(
   for (const target of targets) {
     const selectedAction = randomChoice(action.actions);
 
-    applySkillAction(
+    yield* applySkillAction(
       state,
       actor,
       skill,
@@ -989,7 +1111,7 @@ function selectReelSlotIndex(
   return 3 + Math.floor(Math.random() * 3);
 }
 
-function applyConditionalAction(
+function* applyConditionalAction(
   state: BattleState,
   actor: BattleUnit,
   skill: SkillDefinition,
@@ -999,7 +1121,7 @@ function applyConditionalAction(
   counterEvents: CounterEvent[],
   executionInfo: SkillExecutionInfo,
   isTargetless: boolean,
-): void {
+): SkillExecutionGenerator {
   /**
    * conditional_action自体のchanceは
    * 対象ごとの判定より前に1回だけ判定する。
@@ -1019,7 +1141,7 @@ function applyConditionalAction(
    */
   if (isTargetless) {
     for (const selectedAction of action.unmatchedActions) {
-      applySkillAction(
+      yield* applySkillAction(
         state,
         actor,
         skill,
@@ -1062,7 +1184,7 @@ function applyConditionalAction(
     }
 
     for (const selectedAction of selectedActions) {
-      applySkillAction(
+      yield* applySkillAction(
         state,
         actor,
         skill,
@@ -1090,7 +1212,7 @@ function createSummonedUnitInstanceId(
   return `${side}-${position}-${unitId}-summon-${serial}`;
 }
 
-function applySummonAction(
+function* applySummonAction(
   state: BattleState,
   actor: BattleUnit,
   skill: SkillDefinition,
@@ -1098,7 +1220,7 @@ function applySummonAction(
   usedReelSlot: UsedReelSlot | null,
   counterEvents: CounterEvent[],
   executionInfo: SkillExecutionInfo,
-): void {
+): SkillExecutionGenerator {
   /**
    * chanceは召喚処理全体に対して
    * 1回だけ判定する。
@@ -1110,17 +1232,6 @@ function applySummonAction(
     return;
   }
 
-  const unitDefinition = units.find((candidate) => {
-    return candidate.id === action.unitId;
-  });
-
-  if (!unitDefinition) {
-    state.logs.unshift(
-      `召喚するユニットID "${action.unitId}" が見つかりません。`,
-    );
-    return;
-  }
-
   const targetTeam = getTargetTeam(
     state,
     actor,
@@ -1128,10 +1239,74 @@ function applySummonAction(
     getEffectiveTargetingMode(executionInfo),
   );
 
-  const summonSlot = findSummonSlot(targetTeam, executionInfo);
+  const conditions: SummonUnitConditions = {
+    species: action.species,
+    rank: action.rank,
+    genders: action.genders,
+    attributes: action.attributes,
+  };
 
-  if (!summonSlot) {
-    state.logs.unshift("しかし、召喚できる戦闘不能枠がなかった。");
+  let unitDefinition: UnitDefinition | undefined;
+  let summonSlot: ReturnType<typeof findSummonSlot> = null;
+
+  if (action.unitId !== undefined) {
+    unitDefinition = units.find((candidate) => {
+      return candidate.id === action.unitId;
+    });
+
+    if (!unitDefinition) {
+      state.logs.unshift(
+        `召喚するユニットID "${action.unitId}" が見つかりません。`,
+      );
+      return;
+    }
+
+    summonSlot = findSummonSlot(targetTeam, executionInfo);
+
+    if (!summonSlot) {
+      state.logs.unshift("しかし、召喚できる戦闘不能枠がなかった。");
+      return;
+    }
+  } else {
+    if (!findSummonSlot(targetTeam, executionInfo)) {
+      state.logs.unshift("しかし、召喚できる戦闘不能枠がなかった。");
+      return;
+    }
+
+    const selectedUnitId = yield {
+      actorInstanceId: actor.instanceId,
+      skillName: skill.name,
+      targetTeam: targetTeam.side,
+      conditions,
+    };
+
+    if (selectedUnitId === null) {
+      return;
+    }
+
+    unitDefinition = units.find((candidate) => {
+      return candidate.id === selectedUnitId;
+    });
+
+    if (
+      !unitDefinition ||
+      !matchesSummonUnitConditions(unitDefinition, conditions)
+    ) {
+      state.logs.unshift(
+        `召喚するユニットID "${selectedUnitId}" は選択できません。`,
+      );
+      return;
+    }
+
+    summonSlot = findSummonSlot(targetTeam, executionInfo);
+
+    if (!summonSlot) {
+      state.logs.unshift("しかし、召喚できる戦闘不能枠がなかった。");
+      return;
+    }
+  }
+
+  if (!unitDefinition || !summonSlot) {
     return;
   }
 
@@ -1144,11 +1319,17 @@ function applySummonAction(
     unitDefinition.id,
   );
 
+  const summonItem =
+    action.unitId === undefined
+      ? resolveDynamicSummonItem(unitDefinition, items)
+      : null;
+
   const summonedUnit = createSummonedBattleUnit(
     unitDefinition,
     targetTeam.side,
     position,
     instanceId,
+    summonItem,
   );
 
   /**
@@ -1184,6 +1365,10 @@ function applySummonAction(
     `${actor.definition.name} は${summonedUnit.definition.name}を召喚した！`,
   );
 
+  if (summonItem) {
+    applyItemStartStatusEffectsToUnit(state, summonedUnit, summonItem);
+  }
+
   const followUpActions = action.actions ?? [];
 
   /**
@@ -1202,7 +1387,7 @@ function applySummonAction(
    * 技情報も元のskillを維持する。
    */
   for (const followUpAction of followUpActions) {
-    applySkillAction(
+    yield* applySkillAction(
       state,
       actor,
       skill,

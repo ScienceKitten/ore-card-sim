@@ -134,6 +134,7 @@ export function createBattleState(
     activeUnitInstanceId: null,
     actedUnitInstanceIds: [],
     pendingTargetSelection: null,
+    pendingSummonSelection: null,
     lastRolledReelSlot: null,
     extraActionQueue: [],
     nextSummonSerial: 1,
@@ -201,32 +202,59 @@ function applyInitialItemStatusEffects(
       continue;
     }
 
-    for (const statusEffect of item.startStatusEffects) {
-      if (!rollChance(statusEffect.chance ?? 1)) {
-        state.logs.unshift(
-          `${unit.definition.name} は「${item.name}」の開始時効果を受けなかった。`,
-        );
+    applyItemStartStatusEffectsToUnit(state, unit, item);
+  }
+}
 
-        continue;
-      }
+export function applyItemStartStatusEffectsToUnit(
+  state: BattleState,
+  unit: BattleUnit,
+  item: ItemDefinition,
+): void {
+  for (const statusEffect of item.startStatusEffects) {
+    if (!rollChance(statusEffect.chance ?? 1)) {
+      state.logs.unshift(
+        `${unit.definition.name} は「${item.name}」の開始時効果を受けなかった。`,
+      );
 
-      addStatusEffect({
-        target: unit,
-        statusEffectId: statusEffect.statusEffectId,
-        duration: statusEffect.duration,
-        category: statusEffect.category,
-        params: statusEffect.params,
-        sourceUnitInstanceId: unit.instanceId,
+      continue;
+    }
 
-        /**
-         * アイテム由来状態異常用の疑似技ID。
-         */
-        sourceSkillId: `item:${item.id}`,
+    addStatusEffect({
+      target: unit,
+      statusEffectId: statusEffect.statusEffectId,
+      duration: statusEffect.duration,
+      category: statusEffect.category,
+      params: statusEffect.params,
+      sourceUnitInstanceId: unit.instanceId,
 
-        state,
-      });
+      /**
+       * アイテム由来状態異常用の疑似技ID。
+       */
+      sourceSkillId: `item:${item.id}`,
+
+      state,
+    });
+  }
+}
+
+export function resolveDynamicSummonItem(
+  unitDefinition: UnitDefinition,
+  items: ItemDefinition[],
+): ItemDefinition | null {
+  if (items.length === 0) {
+    return null;
+  }
+
+  if (unitDefinition.defaultItemId !== undefined) {
+    const defaultItem = findItemDefinition(items, unitDefinition.defaultItemId);
+
+    if (defaultItem) {
+      return defaultItem;
     }
   }
+
+  return items[0] ?? null;
 }
 
 /**
@@ -236,9 +264,9 @@ function applyInitialItemStatusEffects(
  *
  * ・属性統一ボーナス
  * ・種族統一ボーナス
- * ・アイテム補正
- * ・アイテム開始時状態異常
- * ・defaultItemId
+ *
+ * アイテムは呼び出し側が渡した場合だけ補正を適用する。
+ * unitId明示召喚ではnull、動的召喚ではdefaultItemIdまたは先頭アイテムを渡す。
  *
  * BattleTeam.teamBonuses自体も再計算しない。
  */
@@ -247,25 +275,26 @@ export function createSummonedBattleUnit(
   side: TeamSide,
   position: Position,
   instanceId: string,
+  item: ItemDefinition | null = null,
 ): BattleUnit {
-  const maxHp = Math.max(1, unitDefinition.maxHp);
+  const itemMaxHp = item?.statBonus.maxHp ?? 0;
 
-  const attack = Math.max(0, unitDefinition.attack);
+  const itemAttack = item?.statBonus.attack ?? 0;
 
-  const speed = Math.max(0, unitDefinition.speed);
+  const itemSpeed = item?.statBonus.speed ?? 0;
+
+  const maxHp = Math.max(1, unitDefinition.maxHp + itemMaxHp);
+
+  const attack = Math.max(0, unitDefinition.attack + itemAttack);
+
+  const speed = Math.max(0, unitDefinition.speed + itemSpeed);
 
   return {
     instanceId,
     definition: unitDefinition,
     side,
     position,
-
-    /**
-     * 召喚ユニットは
-     * アイテムを所持しない。
-     */
-    itemId: null,
-
+    itemId: item?.id ?? null,
     maxHp,
     attack,
     speed,

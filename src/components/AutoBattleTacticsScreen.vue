@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type {
   AutoBattleSpecialConditionTarget,
   AutoBattleSpecialPolicyMode,
+  AutoBattleSummonSlot,
   AutoBattleTargetPolicy,
   AutoBattleTargetSide,
   AutoBattleTargetTeamEntry,
@@ -16,9 +17,11 @@ import {
 import {
   positionLabels,
   teamSideLabels,
+  type Attribute,
   type Position,
   type SkillId,
   type TeamSide,
+  type UnitId,
 } from '../types/common'
 import type { BattleSetup } from '../types/setup'
 import type { UnitDefinition } from '../types/unit'
@@ -29,6 +32,7 @@ import {
 } from '../game/autoBattle'
 import AutoBattleTargetPolicyEditor from './AutoBattleTargetPolicyEditor.vue'
 import SkillPickerModal from './SkillPickerModal.vue'
+import UnitPickerModal from './UnitPickerModal.vue'
 
 const props = defineProps<{
   setup: BattleSetup
@@ -58,6 +62,18 @@ interface UnitCard {
   otherPositions: Position[]
 }
 
+interface SummonSlotPickerTarget {
+  side: TeamSide
+  index: number
+}
+
+const unitAttributeTextColors: Partial<Record<Attribute, string>> = {
+  fire: '#f87171',
+  wind: '#4ade80',
+  water: '#67e8f9',
+  earth: '#fbbf24',
+}
+
 interface SkillPickerTarget {
   side: TeamSide
   position: Position
@@ -66,6 +82,16 @@ interface SkillPickerTarget {
 
 function getUnitName(side: TeamSide, position: Position): string {
   const unitId = props.setup[side][position]
+  const unit = props.units.find((candidate) => candidate.id === unitId)
+
+  return unit?.name ?? '未選択'
+}
+
+function getUnitNameById(unitId: UnitId | null): string {
+  if (unitId === null) {
+    return '未選択'
+  }
+
   const unit = props.units.find((candidate) => candidate.id === unitId)
 
   return unit?.name ?? '未選択'
@@ -109,8 +135,34 @@ const teamCards = computed(() => {
           }),
         }
       }),
+      summonSlots: props.tactics.summonSlots[side],
     }
   })
+})
+
+const summonSlotPickerTarget = ref<SummonSlotPickerTarget | null>(null)
+const summonSlotPickerAttribute = ref<Attribute | null>(null)
+
+const summonSlotPickerTitle = computed<string>(() => {
+  const target = summonSlotPickerTarget.value
+
+  if (!target) {
+    return ''
+  }
+
+  return `召喚枠のユニットを選択（${teamSideLabels[target.side]} / ${target.index + 1}番目）`
+})
+
+const summonSlotPickerSelectedUnitId = computed<UnitId>(() => {
+  const target = summonSlotPickerTarget.value
+
+  if (!target) {
+    return ''
+  }
+
+  return (
+    props.tactics.summonSlots[target.side][target.index]?.unitId ?? ''
+  )
 })
 
 const allSkills = computed<SkillDefinition[]>(() => {
@@ -292,6 +344,76 @@ function updateSpecialCondition(
   updateSlotTactics(side, position, (tactics) => {
     tactics.special.conditionPosition = conditionPosition
   })
+}
+
+function updateSummonSlots(
+  side: TeamSide,
+  updater: (slots: AutoBattleSummonSlot[]) => void,
+): void {
+  const next = cloneAutoBattleTactics(props.tactics)
+
+  updater(next.summonSlots[side])
+  emit('update:tactics', next)
+}
+
+function addSummonSlot(side: TeamSide): void {
+  updateSummonSlots(side, (slots) => {
+    slots.push({ unitId: null })
+  })
+}
+
+function removeSummonSlot(side: TeamSide, index: number): void {
+  updateSummonSlots(side, (slots) => {
+    slots.splice(index, 1)
+  })
+}
+
+function moveSummonSlot(
+  side: TeamSide,
+  index: number,
+  direction: -1 | 1,
+): void {
+  updateSummonSlots(side, (slots) => {
+    const targetIndex = index + direction
+
+    if (targetIndex < 0 || targetIndex >= slots.length) {
+      return
+    }
+
+    const current = slots[index]
+
+    slots[index] = slots[targetIndex]
+    slots[targetIndex] = current
+  })
+}
+
+function openSummonSlotPicker(side: TeamSide, index: number): void {
+  summonSlotPickerTarget.value = {
+    side,
+    index,
+  }
+}
+
+function closeSummonSlotPicker(): void {
+  summonSlotPickerTarget.value = null
+}
+
+function handleSummonSlotUnitSelected(unitId: UnitId): void {
+  const target = summonSlotPickerTarget.value
+
+  if (!target) {
+    return
+  }
+
+  updateSummonSlots(target.side, (slots) => {
+    const slot = slots[target.index]
+
+    if (slot) {
+      slot.unitId = unitId
+    }
+  })
+
+  summonSlotPickerTarget.value = null
 }
 
 const matchCountInput = ref<string | number>(String(props.matchCount))
@@ -644,6 +766,84 @@ function back(): void {
               </div>
             </article>
           </div>
+
+          <div class="mt-3 border-t border-slate-800 pt-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold text-slate-200 sm:text-sm">
+                召喚枠
+              </h3>
+
+              <button
+                type="button"
+                class="rounded-lg border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 transition hover:bg-slate-700"
+                @click="addSummonSlot(team.side)"
+              >
+                ＋ 追加
+              </button>
+            </div>
+
+            <p class="mt-1 text-[10px] text-slate-500">
+              召喚時に条件へ合う最初の枠から消費します。
+            </p>
+
+            <div
+              v-if="team.summonSlots.length > 0"
+              class="mt-2 space-y-1.5"
+            >
+              <div
+                v-for="(slot, index) in team.summonSlots"
+                :key="index"
+                class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 p-1.5"
+              >
+                <span class="w-5 shrink-0 text-center text-[10px] text-slate-500">
+                  {{ index + 1 }}
+                </span>
+
+                <button
+                  type="button"
+                  class="min-w-0 flex-1 truncate rounded border border-slate-600 bg-slate-800 px-2 py-1.5 text-left text-xs font-bold transition hover:bg-slate-700"
+                  :class="
+                    slot.unitId === null ? 'text-slate-400' : 'text-slate-100'
+                  "
+                  @click="openSummonSlotPicker(team.side, index)"
+                >
+                  {{ getUnitNameById(slot.unitId) }}
+                </button>
+
+                <button
+                  type="button"
+                  :disabled="index === 0"
+                  class="shrink-0 rounded border border-slate-600 bg-slate-800 px-1.5 py-1.5 text-[11px] font-bold text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="上へ移動"
+                  @click="moveSummonSlot(team.side, index, -1)"
+                >
+                  ↑
+                </button>
+
+                <button
+                  type="button"
+                  :disabled="index === team.summonSlots.length - 1"
+                  class="shrink-0 rounded border border-slate-600 bg-slate-800 px-1.5 py-1.5 text-[11px] font-bold text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="下へ移動"
+                  @click="moveSummonSlot(team.side, index, 1)"
+                >
+                  ↓
+                </button>
+
+                <button
+                  type="button"
+                  class="shrink-0 rounded border border-red-700 bg-slate-800 px-1.5 py-1.5 text-[11px] font-bold text-red-200 transition hover:bg-red-950"
+                  @click="removeSummonSlot(team.side, index)"
+                >
+                  削除
+                </button>
+              </div>
+            </div>
+
+            <p v-else class="mt-2 text-[11px] text-slate-500">
+              召喚枠はありません。
+            </p>
+          </div>
         </section>
       </div>
 
@@ -715,6 +915,18 @@ function back(): void {
       :title="skillPickerTitle"
       @select="handleSkillSelected"
       @close="closeSkillPicker"
+    />
+
+    <UnitPickerModal
+      v-if="summonSlotPickerTarget"
+      :units="units"
+      :selected-unit-id="summonSlotPickerSelectedUnitId"
+      :title="summonSlotPickerTitle"
+      :attribute-colors="unitAttributeTextColors"
+      :selected-attribute="summonSlotPickerAttribute"
+      @select="handleSummonSlotUnitSelected"
+      @close="closeSummonSlotPicker"
+      @attribute-change="summonSlotPickerAttribute = $event"
     />
   </main>
 </template>

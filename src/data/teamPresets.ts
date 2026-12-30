@@ -72,4 +72,18 @@ export const teamPresets: TeamPreset[] = [
       },
     },
   },
+  {
+    id: "dragon_summoners",
+    members: {
+      leader: {
+        unitId: "raicilla_dragon_king_summon",
+      },
+      left: {
+        unitId: "nagi_gale_cover",
+      },
+      right: {
+        unitId: "self_destruct_frog",
+      },
+    },
+  },
 ];

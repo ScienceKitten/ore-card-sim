@@ -1,6 +1,6 @@
-import type { ItemId, Position, SkillId, TeamSide } from "./common";
+import type { ItemId, Position, SkillId, TeamSide, UnitId } from "./common";
 import type { UnitDefinition } from "./unit";
-import type { SkillDefinition } from "./skill";
+import type { SkillDefinition, SummonUnitConditions } from "./skill";
 import type { TeamBonusResult } from "./teamBonus";
 import type {
   StatusEffectCategory,
@@ -82,6 +82,22 @@ export interface PendingTargetSelection {
   executionInfo: SkillExecutionInfo;
 }
 
+export interface PendingSummonSelection {
+  actorInstanceId: string;
+  skillName: string;
+
+  /**
+   * 実際の召喚先チーム（混乱などによる反転後）。
+   */
+  targetTeam: TeamSide;
+  conditions: SummonUnitConditions;
+
+  /**
+   * 選択結果（nullは選択なし）で技の続きを再開する。
+   */
+  resume: (selectedUnitId: UnitId | null) => void;
+}
+
 export interface BattleState {
   allyTeam: BattleTeam;
   enemyTeam: BattleTeam;
@@ -91,6 +107,7 @@ export interface BattleState {
   actedUnitInstanceIds: string[];
 
   pendingTargetSelection: PendingTargetSelection | null;
+  pendingSummonSelection: PendingSummonSelection | null;
   lastRolledReelSlot: UsedReelSlot | null;
   extraActionQueue: string[];
 

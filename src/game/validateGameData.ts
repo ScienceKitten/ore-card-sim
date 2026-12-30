@@ -1,5 +1,10 @@
 import type { UnitDefinition } from "../types/unit";
 import type { EffectAction, SkillDefinition } from "../types/skill";
+import {
+  attributeLabels,
+  genderLabels,
+  speciesLabels,
+} from "../types/common";
 import { validateDamageMultiplierFormula } from "./damageFormula";
 
 export function validateGameData(
@@ -142,7 +147,7 @@ function validateEffectActions(
       }
 
       case "summon": {
-        if (!unitIds.has(action.unitId)) {
+        if (action.unitId !== undefined && !unitIds.has(action.unitId)) {
           errors.push(
             `${skill.name} のエフェクト${effectIndex + 1}、${currentPath}に未定義の召喚ユニットID "${action.unitId}" があります。`,
           );
@@ -154,6 +159,47 @@ function validateEffectActions(
         ) {
           errors.push(
             `${skill.name} のエフェクト${effectIndex + 1}、${currentPath}のtargetTeamが不正です。`,
+          );
+        }
+
+        validateSummonConditionArray(
+          action.species,
+          Object.keys(speciesLabels),
+          "species",
+          skill,
+          effectIndex,
+          currentPath,
+          errors,
+        );
+
+        validateSummonConditionArray(
+          action.genders,
+          Object.keys(genderLabels),
+          "genders",
+          skill,
+          effectIndex,
+          currentPath,
+          errors,
+        );
+
+        validateSummonConditionArray(
+          action.attributes,
+          Object.keys(attributeLabels),
+          "attributes",
+          skill,
+          effectIndex,
+          currentPath,
+          errors,
+        );
+
+        if (
+          action.rank !== undefined &&
+          (typeof action.rank !== "number" ||
+            !Number.isInteger(action.rank) ||
+            action.rank < 0)
+        ) {
+          errors.push(
+            `${skill.name} のエフェクト${effectIndex + 1}、${currentPath}.rankは0以上の整数で指定してください。`,
           );
         }
 
@@ -224,5 +270,46 @@ function validateEffectActions(
       default:
         break;
     }
+  }
+}
+
+function validateSummonConditionArray(
+  value: string[] | undefined,
+  allowedValues: string[],
+  conditionName: string,
+  skill: SkillDefinition,
+  effectIndex: number,
+  actionPath: string,
+  errors: string[],
+): void {
+  if (value === undefined) {
+    return;
+  }
+
+  if (!Array.isArray(value)) {
+    errors.push(
+      `${skill.name} のエフェクト${effectIndex + 1}、${actionPath}.${conditionName}が配列ではありません。`,
+    );
+
+    return;
+  }
+
+  const seen = new Set<string>();
+
+  for (const entry of value) {
+    if (typeof entry !== "string" || !allowedValues.includes(entry)) {
+      errors.push(
+        `${skill.name} のエフェクト${effectIndex + 1}、${actionPath}.${conditionName}に不正な値 "${String(entry)}" があります。`,
+      );
+      continue;
+    }
+
+    if (seen.has(entry)) {
+      errors.push(
+        `${skill.name} のエフェクト${effectIndex + 1}、${actionPath}.${conditionName}に重複した値 "${entry}" があります。`,
+      );
+    }
+
+    seen.add(entry);
   }
 }

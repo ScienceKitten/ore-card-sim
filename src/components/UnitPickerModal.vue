@@ -6,14 +6,16 @@ import type { UnitDefinition } from '../types/unit'
 
 const props = defineProps<{
   units: UnitDefinition[]
-  selectedUnitId: UnitId
+  selectedUnitId: UnitId | null
   title: string
   attributeColors: Partial<Record<Attribute, string>>
   selectedAttribute: Attribute | null
+  allowNone?: boolean
 }>()
 
 const emit = defineEmits<{
   select: [unitId: UnitId]
+  'select-none': []
   close: []
   'attribute-change': [attribute: Attribute | null]
 }>()
@@ -79,6 +81,10 @@ function toggleAttributeFilter(attribute: Attribute): void {
 
 function selectUnit(unitId: UnitId): void {
   emit('select', unitId)
+}
+
+function selectNone(): void {
+  emit('select-none')
 }
 
 function close(): void {
@@ -201,6 +207,29 @@ onBeforeUnmount(() => {
         </header>
 
         <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+          <button
+            v-if="allowNone"
+            type="button"
+            class="mb-3 flex w-full items-center justify-between rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            :class="
+              selectedUnitId === null
+                ? 'border-blue-400 bg-blue-950/60 ring-1 ring-blue-400'
+                : 'border-slate-700 bg-slate-950 hover:border-slate-500 hover:bg-slate-800/70'
+            "
+            @click="selectNone"
+          >
+            <span class="text-sm font-bold text-slate-100">
+              選択なし
+            </span>
+
+            <span
+              v-if="selectedUnitId === null"
+              class="text-[10px] font-bold text-blue-300"
+            >
+              選択中
+            </span>
+          </button>
+
           <div
             v-if="filteredUnits.length > 0"
             class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
