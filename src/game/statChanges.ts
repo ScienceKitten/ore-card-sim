@@ -155,7 +155,28 @@ export function getStatusEffectValueText(
     return `×${statusEffect.params.multiplier}`;
   }
 
+  if (isWhiteMistStatusEffect(statusEffect)) {
+    const percent = Number(
+      (statusEffect.params.evasionRate * 100).toFixed(2),
+    );
+
+    return `${percent}%`;
+  }
+
   return "";
+}
+
+function isWhiteMistStatusEffect(
+  statusEffect: BattleStatusEffect,
+): statusEffect is BattleStatusEffect & {
+  id: "white_mist";
+  params: { type: "white_mist"; evasionRate: number };
+} {
+  return (
+    statusEffect.id === "white_mist" &&
+    statusEffect.params?.type === "white_mist" &&
+    Number.isFinite(statusEffect.params.evasionRate)
+  );
 }
 
 /**

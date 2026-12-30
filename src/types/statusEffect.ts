@@ -35,7 +35,8 @@ export type StatusEffectId =
   | "cover"
   | "command_change"
   | "pursuit"
-  | "petrification";
+  | "petrification"
+  | "white_mist";
 
 export interface StatusEffectDefinition {
   id: StatusEffectId;
@@ -66,7 +67,8 @@ export type StatusEffectParams =
   | SpeedChangeStatusParams
   | DefenseChangeStatusParams
   | CommandChangeStatusParams
-  | PursuitStatusParams;
+  | PursuitStatusParams
+  | WhiteMistStatusParams;
 
 export interface CounterStatusParams {
   type: "counter";
@@ -454,4 +456,22 @@ export interface PursuitStatusParams {
 export type PursuitBattleStatusEffect = BattleStatusEffect & {
   id: "pursuit";
   params: PursuitStatusParams;
+};
+
+export interface WhiteMistStatusParams {
+  type: "white_mist";
+
+  /**
+   * 技1回ごとの回避成功率。
+   *
+   * 例:
+   * 0.5 = 50%
+   * 1 = 100%
+   */
+  evasionRate: number;
+}
+
+export type WhiteMistBattleStatusEffect = BattleStatusEffect & {
+  id: "white_mist";
+  params: WhiteMistStatusParams;
 };

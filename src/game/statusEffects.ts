@@ -21,6 +21,8 @@ import type {
   StatusEffectCategory,
   StatusEffectId,
   StatusEffectParams,
+  WhiteMistBattleStatusEffect,
+  WhiteMistStatusParams,
 } from "../types/statusEffect";
 import { statusEffectDefinitions } from "../data/statusEffects";
 import { getBattleUnitByInstanceId, getOwnTeam } from "./battleQueries";
@@ -191,6 +193,10 @@ export function addStatusEffect(input: AddStatusEffectInput): void {
   if (!canApplyStatusEffect) {
     return;
   }
+  if (input.statusEffectId === "white_mist") {
+    addWhiteMistStatusEffect(input);
+    return;
+  }
   if (input.statusEffectId === "blessing") {
     addBlessingStatusEffect(input);
     return;
@@ -339,6 +345,96 @@ function addPetrificationStatusEffect(input: AddStatusEffectInput): void {
   }
 
   input.state.logs.unshift(`${target.definition.name} は石化した。`);
+}
+
+function isWhiteMistStatusParams(
+  params: StatusEffectParams | undefined,
+): params is WhiteMistStatusParams {
+  return (
+    params?.type === "white_mist" && typeof params.evasionRate === "number"
+  );
+}
+
+function isWhiteMistStatusEffect(
+  statusEffect: BattleStatusEffect,
+): statusEffect is WhiteMistBattleStatusEffect {
+  return (
+    statusEffect.id === "white_mist" &&
+    isWhiteMistStatusParams(statusEffect.params)
+  );
+}
+
+export function getWhiteMistStatusEffect(
+  unit: BattleUnit,
+): WhiteMistBattleStatusEffect | null {
+  return unit.statusEffects.find(isWhiteMistStatusEffect) ?? null;
+}
+
+function cloneWhiteMistStatusParams(
+  params: WhiteMistStatusParams,
+): WhiteMistStatusParams {
+  return {
+    type: "white_mist",
+    evasionRate: params.evasionRate,
+  };
+}
+
+function addWhiteMistStatusEffect(input: AddStatusEffectInput): void {
+  if (
+    !isWhiteMistStatusParams(input.params) ||
+    !Number.isFinite(input.params.evasionRate)
+  ) {
+    input.state.logs.unshift(
+      `${input.target.definition.name} へのホワイトミスト付与に必要な回避率が設定されていません。`,
+    );
+
+    return;
+  }
+
+  const duration = Math.max(
+    0,
+    Math.trunc(
+      input.duration ?? getDefaultStatusDuration("white_mist"),
+    ),
+  );
+
+  const category = resolveAppliedStatusEffectCategory(
+    "white_mist",
+    input.category,
+  );
+
+  const incomingParams = cloneWhiteMistStatusParams(input.params);
+  const existing = getWhiteMistStatusEffect(input.target);
+
+  if (!existing) {
+    input.target.statusEffects.push({
+      id: "white_mist",
+      remainingTurns: duration,
+      sourceUnitInstanceId: input.sourceUnitInstanceId,
+      sourceSkillId: input.sourceSkillId,
+      category,
+      params: incomingParams,
+    });
+
+    input.state.logs.unshift(
+      `${input.target.definition.name} は回避率${incomingParams.evasionRate}のホワイトミストになった。`,
+    );
+
+    return;
+  }
+
+  const beforeDuration = existing.remainingTurns;
+  const beforeEvasionRate = existing.params.evasionRate;
+
+  existing.remainingTurns = Math.max(existing.remainingTurns, duration);
+  existing.sourceUnitInstanceId = input.sourceUnitInstanceId;
+  existing.sourceSkillId = input.sourceSkillId;
+  existing.category = category;
+  existing.params = incomingParams;
+
+  input.state.logs.unshift(
+    `${input.target.definition.name} のホワイトミストが回避率${beforeEvasionRate}・${beforeDuration}ターンから、回避率${incomingParams.evasionRate}・${existing.remainingTurns}ターンに更新された。`,
+  );
 }
 
 function applyPoisonLikeEffect(
@@ -609,6 +705,8 @@ function cloneStatusEffectParams(
       return cloneCommandChangeStatusParams(params);
     case "pursuit":
       return clonePursuitStatusParams(params);
+    case "white_mist":
+      return cloneWhiteMistStatusParams(params);
   }
 }
 

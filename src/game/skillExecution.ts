@@ -5,6 +5,7 @@ import type {
 } from "../types/skillExecution";
 import { createDamageResolutionState } from "./battleDamage";
 import { getTargetingModeByStatus } from "./statusEffects";
+import { rollWhiteMistForSkill } from "./whiteMist";
 
 export function createSkillExecutionInfo(
   state: BattleState,
@@ -18,6 +19,8 @@ export function createSkillExecutionInfo(
     useOriginalTargetingForWholeSkill: false,
     damageTargetInstanceIds: new Set<string>(),
     counterSuccessResults: new Map<string, boolean>(),
+    whiteMistSuccessResults: rollWhiteMistForSkill(state),
+    whiteMistNullifiedUnitInstanceIds: new Set<string>(),
 
     damageResolution: createDamageResolutionState(state),
   };

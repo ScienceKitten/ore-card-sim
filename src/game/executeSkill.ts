@@ -62,6 +62,7 @@ import { finalizeDeferredPendingDefeats } from "./battleDamage";
 import { createSummonedBattleUnit } from "./createBattleState";
 import { getEffectiveReel } from "./commandChange";
 import { isPetrified } from "./battleCapability";
+import { prepareTargetsForWhiteMist } from "./whiteMist";
 
 export function executeRandomReelSkill(
   state: BattleState,
@@ -627,6 +628,20 @@ function applySkillEffect(
     : resolveCoverTargets(state, actor, targets, executionInfo);
 
   /**
+   * ホワイトミストの抽選に成功したユニットは、
+   * damageを含む効果の対象から除外する。
+   */
+  const appliedTargets = isTargetless
+    ? resolvedTargets
+    : prepareTargetsForWhiteMist(
+        state,
+        skill,
+        resolvedTargets,
+        effect.actions,
+        executionInfo,
+      );
+
+  /**
    * 同じSkillEffect内のすべてのactionへ、
    * 同一の変換後対象を渡す。
    *
@@ -639,7 +654,7 @@ function applySkillEffect(
       actor,
       skill,
       action,
-      resolvedTargets,
+      appliedTargets,
       usedReelSlot,
       counterEvents,
       executionInfo,
@@ -659,13 +674,27 @@ function applySkillAction(
   executionInfo: SkillExecutionInfo,
   isTargetless: boolean,
 ): void {
+  const activeTargets = isTargetless
+    ? targets
+    : prepareTargetsForWhiteMist(
+        state,
+        skill,
+        targets,
+        [action],
+        executionInfo,
+      );
+
   if (action.type === "random_action") {
+    if (!isTargetless && activeTargets.length === 0) {
+      return;
+    }
+
     applyRandomAction(
       state,
       actor,
       skill,
       action,
-      targets,
+      activeTargets,
       usedReelSlot,
       counterEvents,
       executionInfo,
@@ -691,12 +720,16 @@ function applySkillAction(
    * 条件分岐を対象ごとに展開する。
    */
   if (action.type === "conditional_action") {
+    if (!isTargetless && activeTargets.length === 0) {
+      return;
+    }
+
     applyConditionalAction(
       state,
       actor,
       skill,
       action,
-      targets,
+      activeTargets,
       usedReelSlot,
       counterEvents,
       executionInfo,
@@ -727,14 +760,18 @@ function applySkillAction(
     return;
   }
 
-  recordDamageTargetsForAction(action, targets, executionInfo);
+  if (activeTargets.length === 0) {
+    return;
+  }
+
+  recordDamageTargetsForAction(action, activeTargets, executionInfo);
 
   recordCounterEventsForAction(
     state,
     actor,
     skill,
     action,
-    targets,
+    activeTargets,
     counterEvents,
     executionInfo,
   );
@@ -742,7 +779,7 @@ function applySkillAction(
   const { appliedTargets, nullifiedTargets } = splitTargetsByCounterNullify(
     actor,
     skill,
-    targets,
+    activeTargets,
     executionInfo,
   );
 
@@ -1011,6 +1048,18 @@ function applyConditionalAction(
     const selectedActions = matched
       ? action.matchedActions
       : action.unmatchedActions;
+
+    const appliedTargets = prepareTargetsForWhiteMist(
+      state,
+      skill,
+      [target],
+      selectedActions,
+      executionInfo,
+    );
+
+    if (appliedTargets.length === 0) {
+      continue;
+    }
 
     for (const selectedAction of selectedActions) {
       applySkillAction(

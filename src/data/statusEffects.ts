@@ -179,4 +179,11 @@ export const statusEffectDefinitions: Record<
     category: "harmful",
     defaultDuration: 99,
   },
+
+  white_mist: {
+    id: "white_mist",
+    name: "ホワイトミスト",
+    category: "benefit",
+    defaultDuration: 3,
+  },
 };

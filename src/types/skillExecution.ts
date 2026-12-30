@@ -79,6 +79,19 @@ export interface SkillExecutionInfo {
    */
   counterSuccessResults: Map<string, boolean>;
 
+  /**
+   * 技開始時点でホワイトミストを持つユニットごとの、
+   * この技での回避抽選結果。
+   */
+  whiteMistSuccessResults: Map<string, boolean>;
+
+  /**
+   * この技でホワイトミストにより効果を無効化したユニット。
+   *
+   * 一度登録されたユニットは、この技の後続効果でも対象から除外する。
+   */
+  whiteMistNullifiedUnitInstanceIds: Set<string>;
+
   damageResolution: DamageResolutionState;
 }
 

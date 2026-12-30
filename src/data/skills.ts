@@ -1686,7 +1686,7 @@ export const skills: Record<string, SkillDefinition> = {
               counterCategories: ["physical"],
               attributes: ["none"],
               maxCounterCount: 1,
-              successRate: 0.2,
+              successRate: 0.5,
               counterActionsToAttacker: [
                 {
                   type: "damage",
@@ -1783,7 +1783,7 @@ export const skills: Record<string, SkillDefinition> = {
               nullifyCategories: ["physical"],
               counterCategories: ["physical"],
               maxCounterCount: 1,
-              successRate: 0.2,
+              successRate: 0.5,
               attributes: ["none"],
               counterActionsToAttacker: [
                 {
@@ -1923,7 +1923,7 @@ export const skills: Record<string, SkillDefinition> = {
               nullifyCategories: ["physical"],
               counterCategories: ["physical"],
               maxCounterCount: 1,
-              successRate: 0.2,
+              successRate: 0.5,
               attributes: ["none"],
               counterActionsToAttacker: [
                 {
