@@ -1688,6 +1688,45 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+  fan_of_tengu: {
+    id: "fan_of_tengu",
+    name: "天狗のうちわ",
+    attributes: ["wind"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "random_enemies", count: 1, allowDuplicate: true },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 2,
+          },
+        ],
+      },
+    ],
+  },
+  storm_of_hosshobo: {
+    id: "storm_of_hosshobo",
+    name: "ホッショウボウの大嵐",
+    attributes: ["wind"],
+    category: "magic",
+    effects: [
+      {
+        target: { type: "all_allies" },
+        actions: [
+          {
+            type: "heal",
+            amount: 150,
+          },
+          {
+            type: "apply_status_effect",
+            statusEffectId: "immunity",
+            duration: 3,
+          },
+        ],
+      },
+    ],
+  },
   destroy_everyone: {
     id: "destroy_everyone",
     name: "俺が全員ぶっ倒す！！",
