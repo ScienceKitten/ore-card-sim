@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import type { AutoBattleSeriesResult } from '../types/autoBattle'
 import { teamSideLabels } from '../types/common'
 
@@ -10,12 +11,45 @@ const emit = defineEmits<{
   back: []
 }>()
 
+const allyLogIndex = ref(0)
+const enemyLogIndex = ref(0)
+const allyDisplayedLogs = computed<string[]>(() => {
+  return [...(props.result.allyWinLogs[allyLogIndex.value] ?? [])].reverse()
+})
+const enemyDisplayedLogs = computed<string[]>(() => {
+  return [...(props.result.enemyWinLogs[enemyLogIndex.value] ?? [])].reverse()
+})
+
 function formatWinRate(winRate: number | null): string {
   if (winRate === null) {
     return '-'
   }
 
   return `${winRate.toFixed(1)}%`
+}
+
+function showPreviousAllyLog(): void {
+  if (allyLogIndex.value > 0) {
+    allyLogIndex.value -= 1
+  }
+}
+
+function showNextAllyLog(): void {
+  if (allyLogIndex.value < props.result.allyWinLogs.length - 1) {
+    allyLogIndex.value += 1
+  }
+}
+
+function showPreviousEnemyLog(): void {
+  if (enemyLogIndex.value > 0) {
+    enemyLogIndex.value -= 1
+  }
+}
+
+function showNextEnemyLog(): void {
+  if (enemyLogIndex.value < props.result.enemyWinLogs.length - 1) {
+    enemyLogIndex.value += 1
+  }
 }
 
 function back(): void {
@@ -134,25 +168,50 @@ function back(): void {
       </section>
 
       <section
-        v-if="
-          (props.result.allyWins > 0 && props.result.firstAllyWinLogs) ||
-          (props.result.enemyWins > 0 && props.result.firstEnemyWinLogs)
-        "
+        v-if="props.result.allyWinLogs.length > 0 || props.result.enemyWinLogs.length > 0"
         class="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-6"
       >
         <section
-          v-if="props.result.allyWins > 0 && props.result.firstAllyWinLogs"
+          v-if="props.result.allyWinLogs.length > 0"
           class="min-w-0 rounded-2xl border border-blue-800 bg-slate-900 p-2 sm:p-5"
         >
-          <h2 class="break-words text-xs font-bold text-blue-200 sm:text-xl">
-            {{ teamSideLabels.ally }} 初勝利の戦闘ログ
-          </h2>
+          <div class="flex flex-wrap items-center justify-between gap-1 sm:gap-2">
+            <h2 class="break-words text-xs font-bold text-blue-200 sm:text-xl">
+              {{ teamSideLabels.ally }} 勝利ログ
+            </h2>
+
+            <div class="flex items-center gap-1 sm:gap-2">
+              <button
+                type="button"
+                class="rounded-lg border border-slate-600 bg-slate-800 px-2 py-1 text-xs font-bold text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:py-1.5 sm:text-sm"
+                :disabled="allyLogIndex <= 0"
+                aria-label="前の勝利ログ"
+                @click="showPreviousAllyLog"
+              >
+                ←
+              </button>
+
+              <span class="min-w-[2.5rem] text-center text-[10px] font-bold text-slate-300 sm:text-sm">
+                {{ allyLogIndex + 1 }}/{{ props.result.allyWinLogs.length }}
+              </span>
+
+              <button
+                type="button"
+                class="rounded-lg border border-slate-600 bg-slate-800 px-2 py-1 text-xs font-bold text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:py-1.5 sm:text-sm"
+                :disabled="allyLogIndex >= props.result.allyWinLogs.length - 1"
+                aria-label="次の勝利ログ"
+                @click="showNextAllyLog"
+              >
+                →
+              </button>
+            </div>
+          </div>
 
           <div class="mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-1.5 sm:p-4">
             <ul class="space-y-0.5 text-[9px] leading-tight text-slate-300 sm:space-y-1 sm:text-sm">
               <li
-                v-for="(log, index) in props.result.firstAllyWinLogs"
-                :key="`ally-first-win-${index}-${log}`"
+                v-for="(log, index) in allyDisplayedLogs"
+                :key="`ally-win-${allyLogIndex}-${index}-${log}`"
                 class="break-words"
               >
                 {{ log }}
@@ -162,18 +221,46 @@ function back(): void {
         </section>
 
         <section
-          v-if="props.result.enemyWins > 0 && props.result.firstEnemyWinLogs"
+          v-if="props.result.enemyWinLogs.length > 0"
           class="min-w-0 rounded-2xl border border-red-800 bg-slate-900 p-2 sm:p-5"
         >
-          <h2 class="break-words text-xs font-bold text-red-200 sm:text-xl">
-            {{ teamSideLabels.enemy }} 初勝利の戦闘ログ
-          </h2>
+          <div class="flex flex-wrap items-center justify-between gap-1 sm:gap-2">
+            <h2 class="break-words text-xs font-bold text-red-200 sm:text-xl">
+              {{ teamSideLabels.enemy }} 勝利ログ
+            </h2>
+
+            <div class="flex items-center gap-1 sm:gap-2">
+              <button
+                type="button"
+                class="rounded-lg border border-slate-600 bg-slate-800 px-2 py-1 text-xs font-bold text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:py-1.5 sm:text-sm"
+                :disabled="enemyLogIndex <= 0"
+                aria-label="前の勝利ログ"
+                @click="showPreviousEnemyLog"
+              >
+                ←
+              </button>
+
+              <span class="min-w-[2.5rem] text-center text-[10px] font-bold text-slate-300 sm:text-sm">
+                {{ enemyLogIndex + 1 }}/{{ props.result.enemyWinLogs.length }}
+              </span>
+
+              <button
+                type="button"
+                class="rounded-lg border border-slate-600 bg-slate-800 px-2 py-1 text-xs font-bold text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:py-1.5 sm:text-sm"
+                :disabled="enemyLogIndex >= props.result.enemyWinLogs.length - 1"
+                aria-label="次の勝利ログ"
+                @click="showNextEnemyLog"
+              >
+                →
+              </button>
+            </div>
+          </div>
 
           <div class="mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-1.5 sm:p-4">
             <ul class="space-y-0.5 text-[9px] leading-tight text-slate-300 sm:space-y-1 sm:text-sm">
               <li
-                v-for="(log, index) in props.result.firstEnemyWinLogs"
-                :key="`enemy-first-win-${index}-${log}`"
+                v-for="(log, index) in enemyDisplayedLogs"
+                :key="`enemy-win-${enemyLogIndex}-${index}-${log}`"
                 class="break-words"
               >
                 {{ log }}

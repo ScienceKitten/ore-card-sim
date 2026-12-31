@@ -15,6 +15,7 @@ import type {
 import {
   DEFAULT_AUTO_BATTLE_MATCH_COUNT,
   MAX_AUTO_BATTLE_TURNS,
+  MAX_AUTO_BATTLE_WIN_LOGS,
 } from "../types/autoBattle";
 import type { Position, TeamSide, UnitId } from "../types/common";
 import type { BattleSetup, TeamSelection } from "../types/setup";
@@ -824,8 +825,8 @@ export async function runAutoBattleSeries(
   let drawMatches = 0;
   let allyWins = 0;
   let enemyWins = 0;
-  let firstAllyWinLogs: string[] | null = null;
-  let firstEnemyWinLogs: string[] | null = null;
+  const allyWinLogs: string[][] = [];
+  const enemyWinLogs: string[][] = [];
 
   const reportProgress = (): void => {
     options.onProgress?.(
@@ -876,14 +877,14 @@ export async function runAutoBattleSeries(
       if (outcome.status === "ally_win") {
         allyWins += 1;
 
-        if (!firstAllyWinLogs) {
-          firstAllyWinLogs = [...outcome.logs];
+        if (allyWinLogs.length < MAX_AUTO_BATTLE_WIN_LOGS) {
+          allyWinLogs.push([...outcome.logs]);
         }
       } else {
         enemyWins += 1;
 
-        if (!firstEnemyWinLogs) {
-          firstEnemyWinLogs = [...outcome.logs];
+        if (enemyWinLogs.length < MAX_AUTO_BATTLE_WIN_LOGS) {
+          enemyWinLogs.push([...outcome.logs]);
         }
       }
     }
@@ -921,7 +922,7 @@ export async function runAutoBattleSeries(
       decisiveMatches > 0 ? (allyWins / decisiveMatches) * 100 : null,
     enemyWinRate:
       decisiveMatches > 0 ? (enemyWins / decisiveMatches) * 100 : null,
-    firstAllyWinLogs,
-    firstEnemyWinLogs,
+    allyWinLogs,
+    enemyWinLogs,
   };
 }

@@ -1,6 +1,7 @@
 import type { Position, SkillId, TeamSide, UnitId } from "./common";
 
-export const DEFAULT_AUTO_BATTLE_MATCH_COUNT = 100;
+export const DEFAULT_AUTO_BATTLE_MATCH_COUNT = 1000;
+export const MAX_AUTO_BATTLE_WIN_LOGS = 10;
 export const MAX_AUTO_BATTLE_TURNS = 20;
 
 export type AutoBattleTargetPolicyMode =
@@ -122,8 +123,8 @@ export interface AutoBattleSeriesResult {
   enemyWins: number;
   allyWinRate: number | null;
   enemyWinRate: number | null;
-  firstAllyWinLogs: string[] | null;
-  firstEnemyWinLogs: string[] | null;
+  allyWinLogs: string[][];
+  enemyWinLogs: string[][];
 }
 
 export type AutoBattleMatchStatus = "ally_win" | "enemy_win" | "draw";
