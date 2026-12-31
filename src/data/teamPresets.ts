@@ -16,6 +16,20 @@ export const teamPresets: TeamPreset[] = [
     },
   },
   {
+    id: "winds_tanatos_tanatos",
+    members: {
+      leader: {
+        unitId: "hien_sword_master",
+      },
+      left: {
+        unitId: "thanatos_reaper_wind",
+      },
+      right: {
+        unitId: "thanatos_apprentice_reaper_wind",
+      },
+    },
+  },
+  {
     id: "water_dragon",
     members: {
       leader: {

@@ -3631,6 +3631,27 @@ export const skills: Record<string, SkillDefinition> = {
       },
     ],
   },
+  soul_scythe_thunder: {
+    id: "soul_scythe_thunder",
+    name: "ソウルサイズ・雷",
+    attributes: ["thunder"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "single_enemy" },
+        actions: [
+          {
+            type: "damage",
+            multiplier: 1,
+          },
+          {
+            type: "damage",
+            multiplier: 1,
+          },
+        ],
+      },
+    ],
+  },
   fetter_of_causality: {
     id: "fetter_of_causality",
     name: "因果の枷",
@@ -3654,6 +3675,42 @@ export const skills: Record<string, SkillDefinition> = {
   },
   urge_of_the_underworld: {
     id: "urge_of_the_underworld",
+    name: "黄泉の衝動",
+    attributes: ["none"],
+    category: "physical",
+    effects: [
+      {
+        target: { type: "all_enemies" },
+        actions: [
+          {
+            type: "conditional_action",
+
+            conditions: {
+              statusEffectIds: ["curse"],
+            },
+            matchedActions: [
+              {
+                type: "instant_death",
+              },
+            ],
+            unmatchedActions: [
+              {
+                type: "reduce_hp_rate",
+                rate: 0.66,
+              },
+              {
+                type: "apply_status_effect",
+                statusEffectId: "heal_block",
+                duration: 99,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  trieb_of_the_underworld: {
+    id: "trieb_of_the_underworld",
     name: "黄泉の欲動",
     attributes: ["none"],
     category: "physical",
