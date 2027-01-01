@@ -1,10 +1,17 @@
-import type { UnitDefinition } from "../types/unit";
+import type {
+  UnitDefaultAutoBattleTargetSettings,
+  UnitDefinition,
+} from "../types/unit";
 import type { EffectAction, SkillDefinition } from "../types/skill";
 import {
   attributeLabels,
   genderLabels,
   speciesLabels,
 } from "../types/common";
+import {
+  autoBattleSpecialPolicyModes,
+  autoBattleTargetPolicyModes,
+} from "../types/autoBattle";
 import { validateDamageMultiplierFormula } from "./damageFormula";
 
 export function validateGameData(
@@ -41,6 +48,8 @@ export function validateGameData(
         `${unit.name} のリール数が4を超えています。現在 ${unit.reels.length} 個です。`,
       );
     }
+
+    validateUnitDefaultAutoBattleTactics(unit, skills, errors);
   }
 
   const unitIds = new Set(
@@ -64,6 +73,80 @@ export function validateGameData(
 
   return errors;
 }
+
+function validateUnitDefaultAutoBattleTactics(
+  unit: UnitDefinition,
+  skills: Record<string, SkillDefinition>,
+  errors: string[],
+): void {
+  const tactics = unit.defaultAutoBattleTactics;
+
+  if (!tactics) {
+    return;
+  }
+
+  const validateTargetSettings = (
+    sideLabel: string,
+    settings: UnitDefaultAutoBattleTargetSettings | undefined,
+  ): void => {
+    if (!settings) {
+      return;
+    }
+
+    if (!autoBattleTargetPolicyModes.includes(settings.mode)) {
+      errors.push(
+        `${unit.name} のオート対戦デフォルト戦術（${sideLabel}対象）の対象方針 "${settings.mode}" が不正です。`,
+      );
+    }
+
+    if (
+      settings.exceptions !== undefined &&
+      !Array.isArray(settings.exceptions)
+    ) {
+      errors.push(
+        `${unit.name} のオート対戦デフォルト戦術（${sideLabel}対象）の例外が配列ではありません。`,
+      );
+      return;
+    }
+
+    const seenSkillIds = new Set<string>();
+
+    for (const exception of settings.exceptions ?? []) {
+      if (!skills[exception.skillId]) {
+        errors.push(
+          `${unit.name} のオート対戦デフォルト戦術（${sideLabel}対象）の例外に未定義の技ID "${exception.skillId}" があります。`,
+        );
+      }
+
+      if (!autoBattleTargetPolicyModes.includes(exception.mode)) {
+        errors.push(
+          `${unit.name} のオート対戦デフォルト戦術（${sideLabel}対象）の例外技 "${exception.skillId}" の対象方針 "${exception.mode}" が不正です。`,
+        );
+      }
+
+      if (seenSkillIds.has(exception.skillId)) {
+        errors.push(
+          `${unit.name} のオート対戦デフォルト戦術（${sideLabel}対象）の例外技 "${exception.skillId}" が重複しています。`,
+        );
+      }
+
+      seenSkillIds.add(exception.skillId);
+    }
+  };
+
+  validateTargetSettings("敵", tactics.enemy);
+  validateTargetSettings("味方", tactics.ally);
+
+  if (
+    tactics.special &&
+    !autoBattleSpecialPolicyModes.includes(tactics.special.mode)
+  ) {
+    errors.push(
+      `${unit.name} のオート対戦デフォルト戦術の必殺技方針 "${tactics.special.mode}" が不正です。`,
+    );
+  }
+}
+
 function validateEffectActions(
   actions: EffectAction[],
   skill: SkillDefinition,

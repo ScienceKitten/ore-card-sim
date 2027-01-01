@@ -6,6 +6,28 @@ import type {
   Species,
   UnitId,
 } from "./common";
+import type {
+  AutoBattleSpecialPolicyMode,
+  AutoBattleTargetPolicyMode,
+} from "./autoBattle";
+
+export interface UnitDefaultAutoBattleTargetException {
+  skillId: SkillId;
+  mode: AutoBattleTargetPolicyMode;
+}
+
+export interface UnitDefaultAutoBattleTargetSettings {
+  mode: AutoBattleTargetPolicyMode;
+  exceptions?: UnitDefaultAutoBattleTargetException[];
+}
+
+export interface UnitDefaultAutoBattleTactics {
+  enemy?: UnitDefaultAutoBattleTargetSettings;
+  ally?: UnitDefaultAutoBattleTargetSettings;
+  special?: {
+    mode: AutoBattleSpecialPolicyMode;
+  };
+}
 
 export interface UnitDefinition {
   id: UnitId;
@@ -34,4 +56,13 @@ export interface UnitDefinition {
    *   現在選択中のアイテムを維持する
    */
   defaultItemId?: ItemId;
+
+  /**
+   * オート対戦であらかじめ選択される戦術。
+   *
+   * 優先順位の中身と必殺技方針の条件対象位置は登録しない。
+   * 優先順位は leader → left → right、条件対象位置はその枠の
+   * 自分以外の先頭位置を初期値とし、戦術選択画面で手動変更できる。
+   */
+  defaultAutoBattleTactics?: UnitDefaultAutoBattleTactics;
 }

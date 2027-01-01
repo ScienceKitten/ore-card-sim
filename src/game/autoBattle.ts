@@ -6,7 +6,6 @@ import type {
   AutoBattleSpecialConditionTarget,
   AutoBattleSpecialPolicyMode,
   AutoBattleTargetPolicy,
-  AutoBattleTargetPolicyMode,
   AutoBattleTargetSettings,
   AutoBattleTargetSide,
   AutoBattleTactics,
@@ -19,7 +18,10 @@ import {
 } from "../types/autoBattle";
 import type { Position, TeamSide, UnitId } from "../types/common";
 import type { BattleSetup, TeamSelection } from "../types/setup";
-import type { UnitDefinition } from "../types/unit";
+import type {
+  UnitDefaultAutoBattleTargetSettings,
+  UnitDefinition,
+} from "../types/unit";
 import type { ItemDefinition } from "../types/item";
 import type {
   BattleState,
@@ -178,36 +180,68 @@ export function cloneAutoBattleTactics(
   };
 }
 
-function createDefaultTargetSettings(
-  mode: AutoBattleTargetPolicyMode,
+function createTargetSettingsFromUnitDefault(
+  settings: UnitDefaultAutoBattleTargetSettings | undefined,
 ): AutoBattleTargetSettings {
   return {
     defaultPolicy: {
-      mode,
+      mode: settings?.mode ?? "priority",
       priorityOrder: [...positions],
     },
-    exceptions: [],
+    exceptions: (settings?.exceptions ?? []).map((exception) => {
+      return {
+        skillId: exception.skillId,
+        policy: {
+          mode: exception.mode,
+          priorityOrder: [...positions],
+        },
+      };
+    }),
   };
 }
 
-export function createDefaultUnitAutoBattleTactics(): UnitAutoBattleTactics {
-  return {
-    enemy: createDefaultTargetSettings("priority"),
-    ally: createDefaultTargetSettings("priority"),
+export function createDefaultUnitAutoBattleTactics(
+  unitDefinition?: UnitDefinition | null,
+  actorPosition?: Position,
+): UnitAutoBattleTactics {
+  const defaults = unitDefinition?.defaultAutoBattleTactics;
+
+  const tactics: UnitAutoBattleTactics = {
+    enemy: createTargetSettingsFromUnitDefault(defaults?.enemy),
+    ally: createTargetSettingsFromUnitDefault(defaults?.ally),
     special: {
-      mode: "always",
+      mode: defaults?.special?.mode ?? "always",
       conditionPosition: null,
     },
   };
+
+  if (actorPosition) {
+    return cloneUnitAutoBattleTactics(tactics, actorPosition);
+  }
+
+  return tactics;
+}
+
+function findUnitDefinition(
+  units: UnitDefinition[],
+  unitId: UnitId,
+): UnitDefinition | null {
+  return units.find((unit) => unit.id === unitId) ?? null;
 }
 
 function createDefaultSideTactics(
   selection: TeamSelection,
+  units: UnitDefinition[],
 ): AutoBattleTactics[TeamSide] {
   const createSlot = (position: Position): AutoBattleSlotTactics => {
+    const unitId = selection[position];
+
     return {
-      unitId: selection[position],
-      tactics: createDefaultUnitAutoBattleTactics(),
+      unitId,
+      tactics: createDefaultUnitAutoBattleTactics(
+        findUnitDefinition(units, unitId),
+        position,
+      ),
     };
   };
 
@@ -220,10 +254,11 @@ function createDefaultSideTactics(
 
 export function createDefaultAutoBattleTactics(
   setup: BattleSetup,
+  units: UnitDefinition[] = [],
 ): AutoBattleTactics {
   return {
-    ally: createDefaultSideTactics(setup.ally),
-    enemy: createDefaultSideTactics(setup.enemy),
+    ally: createDefaultSideTactics(setup.ally, units),
+    enemy: createDefaultSideTactics(setup.enemy, units),
     summonSlots: {
       ally: [],
       enemy: [],
@@ -234,6 +269,7 @@ export function createDefaultAutoBattleTactics(
 function syncSideTactics(
   setupSide: TeamSelection,
   existingSide: AutoBattleTactics[TeamSide] | undefined,
+  units: UnitDefinition[],
 ): AutoBattleTactics[TeamSide] {
   const syncSlot = (position: Position): AutoBattleSlotTactics => {
     const unitId = setupSide[position];
@@ -248,7 +284,10 @@ function syncSideTactics(
 
     return {
       unitId,
-      tactics: createDefaultUnitAutoBattleTactics(),
+      tactics: createDefaultUnitAutoBattleTactics(
+        findUnitDefinition(units, unitId),
+        position,
+      ),
     };
   };
 
@@ -262,14 +301,15 @@ function syncSideTactics(
 export function syncAutoBattleTacticsWithSetup(
   existingTactics: AutoBattleTactics | null,
   setup: BattleSetup,
+  units: UnitDefinition[] = [],
 ): AutoBattleTactics {
   if (!existingTactics) {
-    return createDefaultAutoBattleTactics(setup);
+    return createDefaultAutoBattleTactics(setup, units);
   }
 
   return {
-    ally: syncSideTactics(setup.ally, existingTactics.ally),
-    enemy: syncSideTactics(setup.enemy, existingTactics.enemy),
+    ally: syncSideTactics(setup.ally, existingTactics.ally, units),
+    enemy: syncSideTactics(setup.enemy, existingTactics.enemy, units),
     summonSlots: cloneSummonSlots(existingTactics.summonSlots),
   };
 }
@@ -308,13 +348,13 @@ function getActorTactics(
   context: AutoBattleMatchContext,
 ): UnitAutoBattleTactics {
   if (!context.initialInstanceIds.has(actor.instanceId)) {
-    return createDefaultUnitAutoBattleTactics();
+    return createDefaultUnitAutoBattleTactics(actor.definition, actor.position);
   }
 
   const slot = context.tactics[actor.side][actor.position];
 
   if (!slot || slot.unitId !== actor.definition.id) {
-    return createDefaultUnitAutoBattleTactics();
+    return createDefaultUnitAutoBattleTactics(actor.definition, actor.position);
   }
 
   return slot.tactics;

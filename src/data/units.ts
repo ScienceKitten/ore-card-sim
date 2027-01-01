@@ -160,6 +160,9 @@ export const units: UnitDefinition[] = [
     ],
     specialSkillId: "shining_impact",
     defaultItemId: "speed_shoes",
+    defaultAutoBattleTactics: {
+      special: { mode: "never" },
+    },
   },
   {
     id: "crocido_xeno_dragon",
@@ -184,6 +187,9 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "shining_impact",
+    defaultAutoBattleTactics: {
+      special: { mode: "never" },
+    },
   },
   {
     id: "prasio_xeno_dragon",
@@ -208,6 +214,9 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "shining_impact",
+    defaultAutoBattleTactics: {
+      special: { mode: "never" },
+    },
   },
   {
     id: "citrine_xeno_dragon",
@@ -232,6 +241,9 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "shining_impact",
+    defaultAutoBattleTactics: {
+      special: { mode: "never" },
+    },
   },
   {
     id: "slime_mana",
@@ -431,6 +443,9 @@ export const units: UnitDefinition[] = [
     gender: "none",
     reels: [["cover", "cover", "cover", "cover", "cover", "cover"]],
     specialSkillId: "flash_flood_gun",
+    defaultAutoBattleTactics: {
+      special: { mode: "never" },
+    },
   },
   {
     id: "jalligator",
@@ -453,6 +468,9 @@ export const units: UnitDefinition[] = [
     ],
     specialSkillId: "jalligator_attack",
     specialGaugeConsumption: 6,
+    defaultAutoBattleTactics: {
+      special: { mode: "never" },
+    },
   },
   {
     id: "dracomachina",
@@ -665,6 +683,15 @@ export const units: UnitDefinition[] = [
     ],
     specialSkillId: "futsumitamanotachi",
     defaultItemId: "speed_shoes",
+    defaultAutoBattleTactics: {
+      enemy: {
+        mode: "priority",
+        exceptions: [
+          { skillId: "stone_cut_unsheathed", mode: "highest_hp" },
+          { skillId: "futsumitamanotachi", mode: "highest_hp" },
+        ],
+      },
+    },
   },
   {
     id: "nagi_gale",
@@ -1334,6 +1361,9 @@ export const units: UnitDefinition[] = [
     ],
     specialSkillId: "mermaid_rhapsody",
     defaultItemId: "speed_shoes",
+    defaultAutoBattleTactics: {
+      special: { mode: "never" },
+    },
   },
   {
     id: "mead_evil_emperor",
@@ -1417,6 +1447,9 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "divine_punishment_azure_fang_dragon_sword",
+    defaultAutoBattleTactics: {
+      special: { mode: "never" },
+    },
   },
   {
     id: "fefnir",
@@ -1529,6 +1562,9 @@ export const units: UnitDefinition[] = [
     ],
     specialSkillId: "suicide_attack",
     specialGaugeConsumption: 6,
+    defaultAutoBattleTactics: {
+      special: { mode: "when_ally_down" },
+    },
   },
   {
     id: "white_dragon_white",
@@ -1944,6 +1980,9 @@ export const units: UnitDefinition[] = [
       ],
     ],
     specialSkillId: "dua_rhythm",
+    defaultAutoBattleTactics: {
+      special: { mode: "when_ally_down" },
+    },
   },
   {
     id: "Leonard_demon_king_grand_parade",
@@ -2132,6 +2171,9 @@ export const units: UnitDefinition[] = [
     ],
     specialSkillId: "maneuvering_of_billionaire",
     defaultItemId: "speed_shoes",
+    defaultAutoBattleTactics: {
+      special: { mode: "never" },
+    },
   },
   {
     id: "test_unit",
@@ -2187,6 +2229,17 @@ export const units: UnitDefinition[] = [
     gender: "none",
     reels: [["cleanse", "cleanse", "cleanse", "cleanse", "cleanse", "cleanse"]],
     specialSkillId: "test_counter",
+    defaultAutoBattleTactics: {
+      enemy: {
+        mode: "lowest_hp",
+        exceptions: [{ skillId: "cleanse", mode: "highest_hp" }],
+      },
+      ally: {
+        mode: "second_lowest_hp",
+        exceptions: [{ skillId: "cleanse", mode: "lowest_hp" }],
+      },
+      special: { mode: "when_ally_down" },
+    },
   },
   {
     id: "test_mad",

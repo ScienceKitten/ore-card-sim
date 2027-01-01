@@ -439,6 +439,7 @@ function handleStartAutoBattle(setup: BattleSetup) {
   autoBattleTactics.value = syncAutoBattleTacticsWithSetup(
     autoBattleTactics.value,
     clonedSetup,
+    units,
   )
   autoBattleProgress.value = null
   autoBattleResult.value = null
